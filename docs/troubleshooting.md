@@ -561,8 +561,11 @@ Three things can make it lower still:
 - **Energy already in the battery at the update** counts the same way, until
   the battery has emptied and filled again.
 - **How your battery charges**, in the house settings, decides the minutes when
-  the battery charges while the house also uses the grid. If it is set to
-  **From the grid as well** and yours only ever charges from solar, choose
+  the battery charges while the house also uses the grid. **From the grid as
+  well** is only for a battery charged from the grid while the sun is up. If
+  yours grid-charges only at night or on a cheap afternoon rate, or the panels
+  feed it directly, choose **Mainly from solar the house doesn't need**: it
+  still counts that grid charging. If yours never takes grid energy, choose
   **Only from solar**.
 
 ## HACS is not offering the update yet

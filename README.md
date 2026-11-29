@@ -193,11 +193,18 @@ on why the battery was charging:
   the house drew from the grid, and the rest of the time the spare sunshine went
   into the battery. So the battery holds solar, and the grid ran the house. This
   is the preset, and it is also right for an inverter set to send solar to the
-  battery first, which EcoFlow calls supply priority.
-- **From the grid as well, on a schedule or by an optimiser.** If something
-  charges your battery from the grid on purpose while the sun is up - a cheap
-  rate, a forced charge, an app such as Predbat - the grid energy went into the
-  battery because of that charge, and the house kept the sunshine.
+  battery first, which EcoFlow calls supply priority, and for a battery your
+  panels feed directly. **It still counts grid charging:** a charge at night or
+  on a dull afternoon, with no generation beside it, is grid energy whatever you
+  choose here, and so is anything the battery takes beyond what the panels made.
+  A battery on a cheap overnight or afternoon rate belongs here too.
+- **From the grid as well, on a schedule or by an optimiser.** Only if something
+  charges your battery from the grid on purpose **while the sun is up** - a
+  forced charge, an app such as Predbat - so the grid energy went into the
+  battery because of that charge, and the house kept the sunshine. Choosing it
+  for a battery that only grid-charges when the panels are idle books your solar
+  as bought: stored solar then reads close to nothing, and its value shows under
+  Generation saved instead of under the battery.
 - **Only from solar - grid charging is turned off.** The battery never takes
   grid energy at all, even in a moment when its meter runs ahead of your
   panels' meter.
