@@ -60,6 +60,10 @@ _KEYS = (IMPORT_PRICE, EXPORT_PRICE, DAILY_CHARGE_COST, DAILY_CHARGE_METER)
 # What the meter rises a day: next to nothing in the grid totals.
 _METER_KWH_A_DAY = Decimal("0.001")
 _ACCRUED_UNTIL = "accrued_until"
+# Today's and tomorrow's prices, by the names day-ahead price feeds use.
+_TODAY = "raw_today"
+_TOMORROW = "raw_tomorrow"
+_HOUR = timedelta(hours=1)
 
 
 def price_sensor_unique_id(entry: ConfigEntry, key: str) -> str:
@@ -98,12 +102,21 @@ class CurrentPlanPrice(SensorEntity):
 
     Recorded as a mean, as the Energy Dashboard reads a price. Unavailable while
     no period has started yet, or its plan cannot be read by the clock.
+
+    Today's and tomorrow's prices, hour by hour, go beside it as `raw_today` and
+    `raw_tomorrow`: a list of `{"hour", "price"}`, the shape a battery planner
+    such as Predbat reads a day-ahead price from (HEA-327). Each day is priced
+    by the plan in force on it, so a switch at midnight is seen before it
+    happens. Only a typed plan's prices are known ahead: a market price, or a
+    price that depends on what was used, publishes no list rather than a guess.
+    The lists are left out of the recorded history.
     """
 
     _attr_has_entity_name = True
     _attr_should_poll = False
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 4
+    _unrecorded_attributes = frozenset({_TODAY, _TOMORROW})
 
     def __init__(
         self, entry: ConfigEntry, key: str, currency: str, device_info: DeviceInfo
@@ -116,7 +129,8 @@ class CurrentPlanPrice(SensorEntity):
         self._attr_native_unit_of_measurement = f"{currency}/kWh"
         self._attr_device_info = device_info
         self._attr_available = False
-        self._holidays: tuple[str, date, frozenset[date]] | None = None
+        self._attr_extra_state_attributes = {}
+        self._holidays: dict[tuple[str, date], frozenset[date]] = {}
         self._market: str | None = None
         self._unfollow_market: Callable[[], None] | None = None
 
@@ -137,7 +151,16 @@ class CurrentPlanPrice(SensorEntity):
 
     async def _refresh(self) -> None:
         now = dt_util.now()
-        tariff = plan_on(self._entry, now.date())
+        today = now.date()
+        self._holidays = {
+            key: found for key, found in self._holidays.items() if key[1] >= today
+        }
+        self._attr_extra_state_attributes = {
+            name: listed
+            for name, day in ((_TODAY, today), (_TOMORROW, today + timedelta(days=1)))
+            if (listed := await self._day_ahead(day)) is not None
+        }
+        tariff = plan_on(self._entry, today)
         if tariff is None or not follows_the_clock(tariff.plan):
             self._follow_market(None)
             self._attr_available = False
@@ -205,18 +228,46 @@ class CurrentPlanPrice(SensorEntity):
             self._set_market_price(tariff, self._market)
             self.async_write_ha_state()
 
+    async def _day_ahead(self, day: date) -> list[dict[str, Any]] | None:
+        """Every local hour of `day` at the price the plan in force charges then.
+
+        None where that day's price cannot be said ahead: no plan yet, a market
+        price, or a price that depends on what was used. A day the clocks change
+        lists its 23 or 25 hours, each once.
+        """
+        tariff = plan_on(self._entry, day)
+        if tariff is None or not follows_the_clock(tariff.plan):
+            return None
+        market = (
+            tariff.import_entity if self._key == IMPORT_PRICE else tariff.export_entity
+        )
+        if market:
+            return None
+        holidays = await self._holidays_on(tariff, day)
+        at = import_price_at if self._key == IMPORT_PRICE else export_price_at
+        moment = dt_util.as_utc(dt_util.start_of_local_day(day))
+        end = dt_util.as_utc(dt_util.start_of_local_day(day + timedelta(days=1)))
+        listed: list[dict[str, Any]] = []
+        while moment < end:
+            local = dt_util.as_local(moment)
+            price = at(tariff.plan, local, holidays)
+            if price is None:
+                return None
+            listed.append({"hour": local.isoformat(), "price": float(price)})
+            moment += _HOUR
+        return listed
+
     async def _holidays_on(self, tariff: TariffPlan, day: date) -> frozenset[date]:
-        """Today's holidays in the plan's calendar, asked once a day."""
+        """A day's holidays in the plan's calendar, asked once a day."""
         if not tariff.holidays:
             return frozenset()
-        if self._holidays and self._holidays[:2] == (tariff.holidays, day):
-            return self._holidays[2]
-        start = dt_util.start_of_local_day(day)
-        found = await async_holidays(
-            self.hass, tariff.holidays, start, start + timedelta(days=1)
-        )
-        self._holidays = (tariff.holidays, day, found)
-        return found
+        key = (tariff.holidays, day)
+        if key not in self._holidays:
+            start = dt_util.start_of_local_day(day)
+            self._holidays[key] = await async_holidays(
+                self.hass, tariff.holidays, start, start + timedelta(days=1)
+            )
+        return self._holidays[key]
 
 
 class _DailyAccrual(RestoreSensor):

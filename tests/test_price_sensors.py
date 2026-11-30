@@ -14,14 +14,19 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from homeassistant.components.recorder import history
 from homeassistant.config_entries import ConfigSubentryData, ConfigSubentryDataWithId
 from homeassistant.const import CONF_NAME, STATE_UNAVAILABLE
 from homeassistant.core import ServiceCall, ServiceResponse, State, SupportsResponse
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.recorder import get_instance
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
     mock_restore_cache,
+)
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_wait_recording_done,
 )
 
 from custom_components.home_energy_advisor.const import (
@@ -356,6 +361,214 @@ async def test_a_plan_with_an_allowance_feeds_no_price(
 
     # Then - no hour's price can say it yet (HEA-309)
     assert _price(hass, entry, "export_price") == STATE_UNAVAILABLE
+
+
+def _hours(hass: HomeAssistant, entry: MockConfigEntry, key: str, day: str) -> Any:  # noqa: ANN401 - an attribute as published
+    """A price sensor's list of hourly prices for `raw_today` or `raw_tomorrow`."""
+    entity_id = _entity(hass, entry, key)
+    assert entity_id is not None
+    state = hass.states.get(entity_id)
+    assert state is not None
+    return state.attributes.get(day)
+
+
+def _by_hour(listed: list[dict[str, Any]]) -> list[tuple[str, float]]:
+    return [(entry["hour"], round(entry["price"], 5)) for entry in listed]
+
+
+def _prices_on(
+    hass: HomeAssistant, entry: MockConfigEntry, key: str, day: str
+) -> set[float]:
+    """The prices a day's list holds, each once."""
+    return {price for _, price in _by_hour(_hours(hass, entry, key, day))}
+
+
+async def test_today_s_and_tomorrow_s_prices_are_published_hour_by_hour(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - on Three periods on a Thursday, no holidays (HEA-327)
+    _calendar(hass, [])
+    entry = _house(("three", None), plans={"three": _THREE_PERIODS})
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - every local hour of today at its band's price, as Predbat reads a
+    # forecast: night to 08:00, the peak to 22:00, night again
+    today = _by_hour(_hours(hass, entry, "import_price", "raw_today"))
+    assert today == [
+        (
+            datetime(2026, 11, 19, hour, tzinfo=MADRID).isoformat(),
+            0.245 if 8 <= hour < 22 else 0.098,
+        )
+        for hour in range(24)
+    ]
+    # ...and tomorrow, a Friday, the same
+    tomorrow = _by_hour(_hours(hass, entry, "import_price", "raw_tomorrow"))
+    assert tomorrow[0] == (datetime(2026, 11, 20, 0, tzinfo=MADRID).isoformat(), 0.098)
+    assert tomorrow[10] == (
+        datetime(2026, 11, 20, 10, tzinfo=MADRID).isoformat(),
+        0.245,
+    )
+    assert len(tomorrow) == 24
+
+
+async def test_tomorrow_is_priced_by_the_plan_in_force_tomorrow(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - switching from Three periods to Flat on Friday the 20th
+    _calendar(hass, [])
+    entry = _house(
+        ("three", None),
+        ("flat", "2026-11-20"),
+        plans={"three": _THREE_PERIODS, "flat": _FLAT},
+    )
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - today on Three periods, tomorrow on Flat from midnight, so a
+    # battery planner sees the switch before it happens
+    assert _by_hour(_hours(hass, entry, "import_price", "raw_today"))[12][1] == 0.245
+    assert _prices_on(hass, entry, "import_price", "raw_tomorrow") == {0.18}
+    assert _prices_on(hass, entry, "export_price", "raw_tomorrow") == {0.05}
+
+
+async def test_the_export_list_pays_each_band_s_own_or_else_the_plan_s(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given
+    _calendar(hass, [])
+    entry = _house(("three", None), plans={"three": _THREE_PERIODS})
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - the peak's own 0.08, the plan's 0.04 overnight
+    today = _by_hour(_hours(hass, entry, "export_price", "raw_today"))
+    assert [price for _, price in today] == [
+        0.08 if 8 <= hour < 22 else 0.04 for hour in range(24)
+    ]
+
+
+async def test_a_holiday_tomorrow_is_priced_as_the_plan_prices_holidays(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - Friday the 20th is a public holiday
+    _calendar(hass, [date(2026, 11, 20)])
+    entry = _house(("three", None), plans={"three": _THREE_PERIODS})
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - today has its peak, tomorrow is all at the holiday price
+    assert _by_hour(_hours(hass, entry, "import_price", "raw_today"))[12][1] == 0.245
+    assert _prices_on(hass, entry, "import_price", "raw_tomorrow") == {0.098}
+
+
+async def test_a_day_with_a_clock_change_lists_each_of_its_hours(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - the evening before the clocks go back, on Sunday 25 October 2026
+    _calendar(hass, [])
+    entry = _house(("flat", None), plans={"flat": _FLAT})
+    await hass.config.async_set_time_zone("Europe/Madrid")
+    freezer.move_to(datetime(2026, 10, 24, 20, tzinfo=MADRID))
+    entry.add_to_hass(hass)
+
+    # When
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Then - tomorrow has 25 hours, 02:00 twice, each listed once
+    tomorrow = _hours(hass, entry, "import_price", "raw_tomorrow")
+    assert len(tomorrow) == 25
+    assert len({entry["hour"] for entry in tomorrow}) == 25
+
+
+async def test_a_market_plan_publishes_no_list_rather_than_a_guess(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - a plan following a market price, whose hours ahead are not known
+    hass.states.async_set(
+        "sensor.market_price", "0.10", {"unit_of_measurement": "EUR/kWh"}
+    )
+    entry = _house(("market", None), plans={"market": _MARKET})
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - the price now, and no list for import; export, typed on the plan,
+    # still has its own
+    assert _hours(hass, entry, "import_price", "raw_today") is None
+    assert _hours(hass, entry, "import_price", "raw_tomorrow") is None
+    assert _prices_on(hass, entry, "export_price", "raw_today") == {0.04}
+
+
+async def test_a_plan_with_an_allowance_publishes_no_list(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - on a plan whose price depends on how much was used
+    entry = _house(("capped", None), plans={"capped": _CAPPED})
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - no hour's price can be said ahead (HEA-309)
+    assert _hours(hass, entry, "export_price", "raw_today") is None
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_the_lists_are_not_kept_in_the_recorded_history(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - a household on Three periods, its price recorded once a minute
+    _calendar(hass, [])
+    entry = _house(("three", None), plans={"three": _THREE_PERIODS})
+
+    # When
+    await _set_up(hass, freezer, entry)
+    await async_wait_recording_done(hass)
+
+    # Then - the price is in the history, the two lists are not: two days of
+    # hours, every hour, would swell the database for nothing
+    entity_id = _entity(hass, entry, "import_price")
+    assert entity_id is not None
+    recorded = await get_instance(hass).async_add_executor_job(
+        history.get_significant_states,
+        hass,
+        THURSDAY_MORNING - timedelta(minutes=1),
+        None,
+        [entity_id],
+    )
+    last = recorded[entity_id][-1]
+    assert isinstance(last, State)
+    attributes = last.attributes
+    assert "raw_today" not in attributes
+    assert "raw_tomorrow" not in attributes
+
+
+async def test_the_lists_move_on_a_day_at_midnight(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - switching to Flat on Friday the 20th
+    _calendar(hass, [])
+    entry = _house(
+        ("three", None),
+        ("flat", "2026-11-20"),
+        plans={"three": _THREE_PERIODS, "flat": _FLAT},
+    )
+    await _set_up(hass, freezer, entry)
+
+    # When - midnight
+    await _at(hass, freezer, datetime(2026, 11, 20, 0, 0, 1, tzinfo=MADRID))
+
+    # Then - Friday is today now, and Saturday tomorrow
+    today = _hours(hass, entry, "import_price", "raw_today")
+    assert today[0]["hour"] == datetime(2026, 11, 20, 0, tzinfo=MADRID).isoformat()
+    assert {entry["price"] for entry in today} == {0.18}
+    tomorrow = _hours(hass, entry, "import_price", "raw_tomorrow")
+    assert tomorrow[0]["hour"] == datetime(2026, 11, 21, 0, tzinfo=MADRID).isoformat()
 
 
 async def test_editing_the_plan_fed_from_changes_the_price_without_a_reload(
