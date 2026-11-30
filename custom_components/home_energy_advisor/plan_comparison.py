@@ -89,6 +89,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
+    from .engine.plan_pricing import Band
+
 COMPARE_PLANS = f"{DOMAIN}/compare_plans"
 LIST_PLANS = f"{DOMAIN}/list_plans"
 _REGISTERED = f"{DOMAIN}_compare_plans_registered"
@@ -341,6 +343,13 @@ class _Stand:
             price = prices[self.tariff.import_entity].at(start.astimezone(UTC))
             return None if price is None else plan.import_adjustment.apply(price)
         return import_price_at(plan, start, self.holidays)
+
+    def band_at(self, start: datetime) -> Band | None:
+        """The band that priced the hour by the clock, where a typed plan did."""
+        if self.tariff is None or not self.tariff.plan.bands:
+            return None
+        plan = self.tariff.plan
+        return plan.band_at(plan.day_of(start.date(), self.holidays), start.hour)
 
     def export_at(
         self, start: datetime, prices: Mapping[str, _Series]
@@ -711,13 +720,14 @@ async def async_compare_plans(
     basis = _Basis(hass, start, end, recorded, intervals, prices, used, silent, days)
     flags: dict[str, Any] = {}
     lacking: list[str] = []
+    history: _History | None = None
     # Where the plan named for the current plan's price history can stand in:
     # a sensor only it follows, and one a typed plan shares that recorded
     # nothing in the period, which leaves no hour out for anyone (HEA-311).
     stand_in = own | (paid.entities & silent) if paid else set()
     if paid:
         gaps = _gaps(recorded, prices, stand_in, (start, charged_until))
-        current, flags, lacking = await _current_plan(
+        current, flags, lacking, history = await _current_plan(
             basis, paid, everything, gaps, prices
         )
         tariffs = {**tariffs, paid.plan_id: current}
@@ -745,7 +755,8 @@ async def async_compare_plans(
             if paid is not None and is_paid
             else [e for e in (tariff.import_entity, tariff.export_entity) if e]
         )
-        plans.append(await _plan_row(basis, tariff, named, followed))
+        row = await _plan_row(basis, tariff, named, followed, bands_from=history)
+        plans.append(row)
     installation = await _installation(basis, entry, everything, plans)
     return {
         **({"installation": installation} if installation else {}),
@@ -870,8 +881,10 @@ async def _current_plan(
     tariffs: Mapping[str, TariffPlan],
     gaps: Mapping[str, list[_Stretch]],
     prices: dict[str, dict[datetime, Decimal]],
-) -> tuple[TariffPlan, dict[str, Any], list[str]]:
-    """The current plan as priced, what its row says, and the sensors it lacks.
+) -> tuple[TariffPlan, dict[str, Any], list[str], _History | None]:
+    """The current plan as priced, its row's flags, sensors lacking, plans been on.
+
+    The plans the household has been on name its bill's lines (HEA-330).
 
     Its prices per interval go into `prices`, the comparison's market prices,
     where the engine reads them. Without a daily charge it would read cheaper
@@ -894,7 +907,7 @@ async def _current_plan(
         | ({"daily_charge_missing": True} if daily_charge is None else {})
         | ({"history_from": stood} if stood else {})
     )
-    return paid.tariff(daily_charge), flags, sorted(paid_prices.lacking)
+    return paid.tariff(daily_charge), flags, sorted(paid_prices.lacking), history
 
 
 @dataclass(frozen=True)
@@ -917,8 +930,14 @@ async def _plan_row(
     tariff: TariffPlan,
     named: dict[str, Any],
     followed: list[str],
+    *,
+    bands_from: _History | None = None,
 ) -> dict[str, Any]:
-    """One plan's row: its figures, or why it has none."""
+    """One plan's row: its figures, or why it has none.
+
+    The current plan's bill is named by the bands of the plans it was on, where
+    `bands_from` says which (HEA-330); any other plan's is its own already.
+    """
     if quiet := [entity for entity in followed if entity in basis.silent]:
         return {**named, "no_price": True, "no_price_entities": quiet}
     holidays = (
@@ -936,11 +955,16 @@ async def _plan_row(
         # Only a plan edited outside its form can leave hours unpriced; it is
         # listed, not guessed at.
         return {**named, "incomplete": True}
+    lines = (
+        _named_by_bands(cost, priced, bands_from)
+        if bands_from is not None and tariff.import_entity == _PAID_IMPORT
+        else None
+    )
     row = {
         **named,
         **_figures(cost),
         **without,
-        "breakdown": _breakdown(tariff.plan, cost, basis.days),
+        "breakdown": _breakdown(tariff.plan, cost, basis.days, lines),
     }
     if tariff.demand_entity:
         row = _with_demand(
@@ -1303,30 +1327,168 @@ def _figures(cost: PlanCost) -> dict[str, float]:
     }
 
 
-def _breakdown(plan: Plan, cost: PlanCost, days: Decimal) -> dict[str, Any]:
+_Lines = tuple[tuple[PriceLine, ...], tuple[PriceLine, ...]]
+
+
+def _breakdown(
+    plan: Plan, cost: PlanCost, days: Decimal, lines: _Lines | None = None
+) -> dict[str, Any]:
     """A plan's cost line by line, as a bill lists it (HEA-300).
 
     The daily charge, each price's kWh and what they cost, and what export was
     paid on, so a household can match each line against a bill. The average
     import rate is what each kWh cost on average, with the plan's cheapest and
-    dearest import prices for the card to read it between.
+    dearest import prices for the card to read it between. `lines` are its
+    import and export lines where they are named otherwise than the engine
+    named them (HEA-330).
     """
-    imported = sum((line.kwh for line in cost.imports), Decimal(0))
+    imports, exports = lines or (cost.imports, cost.exports)
+    imported = sum((line.kwh for line in imports), Decimal(0))
     return {
         "daily": {
             "rate": _number(plan.daily_charge),
             "days": _number(days),
             "amount": _number(cost.daily_charges),
         },
-        "imports": [_line(line) for line in cost.imports],
+        "imports": [_line(line) for line in imports],
         "exports": [
             {**_line(line), "beyond_allowance": line.beyond_allowance}
-            for line in cost.exports
+            for line in exports
         ],
         "average_import_rate": _number(cost.energy / imported) if imported else None,
         "cheapest_import_rate": _optional_number(cost.cheapest_import),
         "dearest_import_rate": _optional_number(cost.dearest_import),
     }
+
+
+def _named_by_bands(
+    cost: PlanCost, priced: Iterable[IntervalOfEnergy], history: _History
+) -> _Lines:
+    """The current plan's bill lines with its market lines split by band (HEA-330).
+
+    An interval goes on a band's line where its price is that band's, in the plan
+    the household was on that day: which it is wherever Home Energy Advisor
+    provided the price from that plan, or the plan stood in for a missing one.
+    Any other interval stays on the market line. Each line is named by its band,
+    and by its plan as well where more than one plan priced the period. The
+    lines are only split where the pieces add up to the engine's own line
+    exactly, so the bill's total cannot move.
+    """
+    intervals = list(priced)
+    return (
+        _split(cost.imports, intervals, history, exported=False),
+        _split(cost.exports, intervals, history, exported=True),
+    )
+
+
+# Two prices this close are the same price: a sensor's recorded mean of a
+# price it held all hour can differ from the typed one by float rounding.
+_SAME_PRICE = Decimal("0.000001")
+
+
+def _split(
+    lines: tuple[PriceLine, ...],
+    intervals: list[IntervalOfEnergy],
+    history: _History,
+    *,
+    exported: bool,
+) -> tuple[PriceLine, ...]:
+    market = [line for line in lines if line.rate is None]
+    if len(market) != 1:
+        return lines
+    banded, left = _tally(intervals, history, exported=exported)
+    if not banded:
+        return lines
+    amount = sum((money for _, money in banded.values()), left[1])
+    kwh = sum((energy for energy, _ in banded.values()), left[0])
+    if abs(amount - market[0].amount) > _SAME_PRICE or kwh != market[0].kwh:
+        return lines
+    plans = {stand for stand, _, _ in banded}
+    named = [
+        (
+            _line_order(stand, band, rate, history),
+            PriceLine(
+                name=_line_name(stand, band, several=len(plans) > 1),
+                rate=rate,
+                kwh=energy,
+                amount=money,
+            ),
+        )
+        for (stand, band, rate), (energy, money) in banded.items()
+    ]
+    named.sort(key=lambda pair: pair[0])
+    rest = [line for line in lines if line.rate is not None]
+    tail = (
+        [replace(market[0], kwh=left[0], amount=left[1])] if left[0] or left[1] else []
+    )
+    return (*rest, *(line for _, line in named), *tail)
+
+
+_Banded = dict[tuple[_Stand, str, Decimal], list[Decimal]]
+
+
+def _tally(
+    intervals: list[IntervalOfEnergy], history: _History, *, exported: bool
+) -> tuple[_Banded, list[Decimal]]:
+    """Each band's kWh and cost, and what no band charged, as [kWh, cost]."""
+    banded: _Banded = {}
+    left = [Decimal(0), Decimal(0)]
+    for interval in intervals:
+        kwh = interval.exported_kwh if exported else interval.imported_kwh
+        price = interval.export_price if exported else interval.import_price
+        if not kwh or price is None:
+            continue
+        key = _band_priced(history, interval.start, price, exported=exported)
+        totals = banded.setdefault(key, [Decimal(0), Decimal(0)]) if key else left
+        totals[0] += kwh
+        totals[1] += kwh * price
+    return banded, left
+
+
+def _line_name(stand: _Stand, band: str, *, several: bool) -> str:
+    """A band's line: its name, and its plan's too where more than one priced it."""
+    if not several or stand.tariff is None:
+        return band
+    plan = stand.tariff.plan.name
+    return f"{plan}: {band}" if band else plan
+
+
+def _line_order(
+    stand: _Stand, band: str, rate: Decimal, history: _History
+) -> tuple[int, int]:
+    """Plans in the order the household was on them, each's prices as it uses them."""
+    bands = stand.tariff.plan.bands if stand.tariff is not None else ()
+    first = next(
+        (
+            index
+            for index, each in enumerate(bands)
+            if each.name == band and abs(each.import_price - rate) <= _SAME_PRICE
+        ),
+        len(bands),
+    )
+    return history.stands.index(stand), first
+
+
+def _band_priced(
+    history: _History, start: datetime, price: Decimal, *, exported: bool
+) -> tuple[_Stand, str, Decimal] | None:
+    """The plan and band that charged this price at `start`, where one did."""
+    stand = history.stand_at(start)
+    band = stand.band_at(start) if stand is not None else None
+    if stand is None or stand.tariff is None or band is None:
+        return None
+    plan = stand.tariff.plan
+    if exported:
+        if plan.export_per_interval:
+            return None
+        rate = band.export_price if band.export_price is not None else plan.export_price
+    else:
+        if plan.import_per_interval:
+            return None
+        rate = band.import_price
+    if abs(rate - price) > _SAME_PRICE:
+        return None
+    return stand, band.name, rate
 
 
 def _line(line: PriceLine) -> dict[str, Any]:

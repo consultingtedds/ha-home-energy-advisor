@@ -2292,6 +2292,159 @@ async def test_each_gap_hour_is_priced_at_the_plan_the_household_was_on_that_day
     assert current["history_from"] == ["Night saver", "Flat rate"]
 
 
+# The current plan's bill by the bands of the plans that priced it (HEA-330)
+
+
+@pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
+async def test_the_current_plan_s_bill_names_the_bands_of_the_plan_it_was_on(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - the grid meter priced by a sensor recording Two prices' own prices
+    # hour by hour, as the price sensors Home Energy Advisor provides do, and
+    # the household on Two prices
+    _calendar(hass, [])
+    await _energy_dashboard_export(hass, number=0.05)
+    _record_prices(
+        hass,
+        "sensor.grid_buy_price",
+        {hour: 0.31 if 8 <= hour < 22 else 0.09 for hour in range(24)},
+    )
+    await async_wait_recording_done(hass)
+    await _set_up(
+        hass,
+        _house(
+            (SUBENTRY_TYPE_GRID, _GRID_PRICED),
+            (SUBENTRY_TYPE_PLAN, _TWO_PRICES),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.45}),
+        ),
+    )
+    await _price_history_from(hass, "Two prices")
+
+    # When
+    current = _by_name(await _compare(hass_ws_client, hass))[_CURRENT]
+
+    # Then - its bill names each band as the plan's own bill does, rather than
+    # one line at the average; the total is what it was
+    assert current["breakdown"]["imports"] == [
+        {"name": "Peak", "rate": 0.31, "kwh": 1.5, "amount": 0.465},
+        {"name": "Night", "rate": 0.09, "kwh": 1.0, "amount": 0.09},
+    ]
+    assert current["energy"] == pytest.approx(0.555)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_across_a_plan_change_each_line_names_its_plan(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - 1 kWh in at 07:00 on Tuesday 13 and on Wednesday 14 October, the
+    # price sensor with no statistics, the household on the night saver until
+    # it switched to the flat rate on the 14th
+    await hass.config.async_set_time_zone("Europe/Madrid")
+    before = DAY_START - timedelta(days=1)
+    rows = [
+        StatisticData(
+            start=(before + timedelta(hours=hour)).astimezone(UTC),
+            state=total,
+            sum=total,
+        )
+        for hour, total in ((h, float(h >= 7) + float(h >= 31)) for h in range(48))
+    ]
+    async_import_statistics(
+        hass,
+        StatisticMetaData(
+            has_sum=True,
+            mean_type=StatisticMeanType.NONE,
+            name=None,
+            source="recorder",
+            statistic_id="sensor.grid_import",
+            unit_class="energy",
+            unit_of_measurement="kWh",
+        ),
+        rows,
+    )
+    await async_wait_recording_done(hass)
+    _calendar(hass, [])
+    await _energy_dashboard_export(hass, number=0.05)
+    _a_price_without_statistics(hass, "sensor.grid_buy_price")
+    await _set_up(
+        hass,
+        _house(
+            (SUBENTRY_TYPE_GRID, _GRID_PRICED),
+            (SUBENTRY_TYPE_PLAN, _FLAT),
+            (SUBENTRY_TYPE_PLAN, _OFFER),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.45}),
+        ),
+    )
+    await _plans_been_on(hass, ("Night saver", None), ("Flat rate", "2026-10-14"))
+
+    # When
+    current = _by_name(await _compare(hass_ws_client, hass, start=before))[_CURRENT]
+
+    # Then - each plan's prices on lines of their own, named by plan, as the
+    # two plans' prices are entered without names
+    assert current["breakdown"]["imports"] == [
+        {"name": "Night saver", "rate": 0.09, "kwh": 1.0, "amount": 0.09},
+        {"name": "Flat rate", "rate": 0.234, "kwh": 1.0, "amount": 0.234},
+    ]
+
+
+@pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
+async def test_hours_at_another_price_stay_on_the_market_line(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - the price sensor recorded from 12:00 at 0.30, a price of its own,
+    # and 07:00 priced by the night saver the household was on
+    _calendar(hass, [])
+    await _energy_dashboard_export(hass, number=0.05)
+    _record_prices(hass, "sensor.grid_buy_price", dict.fromkeys(range(12, 24), 0.30))
+    await async_wait_recording_done(hass)
+    await _set_up(
+        hass,
+        _house(
+            (SUBENTRY_TYPE_GRID, _GRID_PRICED),
+            (SUBENTRY_TYPE_PLAN, _OFFER),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.45}),
+        ),
+    )
+    await _price_history_from(hass, "Night saver")
+
+    # When
+    current = _by_name(await _compare(hass_ws_client, hass))[_CURRENT]
+
+    # Then - 07:00 on the night saver's line; 12:00 and 20:00, at a price no
+    # plan the household was on charges, on the market line as before
+    assert current["breakdown"]["imports"] == [
+        {"name": "", "rate": 0.09, "kwh": 1.0, "amount": 0.09},
+        {"name": "", "rate": None, "kwh": 1.5, "amount": 0.45},
+    ]
+    assert current["energy"] == pytest.approx(0.09 + 0.45)
+
+
+@pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
+async def test_a_current_plan_with_no_plans_been_on_keeps_its_market_line(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - prices from an outside sensor, and no plans been on entered
+    await _energy_dashboard_export(hass, number=0.05)
+    _record_prices(hass, "sensor.grid_buy_price", dict.fromkeys(range(24), 0.30))
+    await async_wait_recording_done(hass)
+    await _set_up(
+        hass,
+        _house(
+            (SUBENTRY_TYPE_GRID, _GRID_PRICED),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.45}),
+        ),
+    )
+
+    # When
+    current = _by_name(await _compare(hass_ws_client, hass))[_CURRENT]
+
+    # Then - one line, as before: there are no bands to name
+    assert current["breakdown"]["imports"] == [
+        {"name": "", "rate": None, "kwh": 2.5, "amount": 0.75}
+    ]
+
+
 @pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
 async def test_a_period_starting_later_does_not_price_the_days_before_it(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator

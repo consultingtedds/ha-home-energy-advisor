@@ -32,6 +32,20 @@ only; this file began with the mechanism that writes it.
 below**, because a pending section ends at the next one - so prose after the last
 section is read as part of it and printed to a household.
 
+## Unreleased
+
+**Your price sensors now list today's and tomorrow's prices.** If Home Energy
+Advisor provides your price sensors, they carry `raw_today` and `raw_tomorrow`,
+each hour's price for the day, so a battery planner such as Predbat can plan
+from them (in Predbat's `apps.yaml`, `metric_energidataservice_import` and
+`metric_energidataservice_export`). Only a typed plan's prices are listed.
+Nothing changes in your recorded history.
+
+**Your current plan's bill names its prices.** Where your current plan's prices
+came from a plan you've been on, its bill on the tariff comparison now lists
+each of that plan's prices by name, rather than one line at the average. The
+total is the same.
+
 ## 1.9.0
 
 **A plan can carry a demand or capacity charge from a sensor.** If you pay a

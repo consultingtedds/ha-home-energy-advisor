@@ -94,6 +94,15 @@ async def test_it_compares_its_recorded_day(
     else:
         assert "no_price" not in current
         assert current["energy"] > 0
+        # its import billed by the bands of the plans it was on where they name
+        # it, one market line where its prices come from elsewhere, and the
+        # lines adding up to what it cost either way (HEA-330)
+        imports = current["breakdown"]["imports"]
+        expected: list[float | None] = list(home.current_band_rates) or [None]
+        assert [line["rate"] for line in imports] == expected
+        assert sum(line["amount"] for line in imports) == pytest.approx(
+            current["energy"], abs=0.001
+        )
     if home.current_daily_rate is not None:
         # each hour's daily charge, the morning's and the afternoon's
         assert current["breakdown"]["daily"]["rate"] == pytest.approx(
@@ -167,6 +176,13 @@ async def test_it_provides_its_price_sensors_when_asked(
         assert float(state.state) > 0
     else:
         assert state.state == STATE_UNAVAILABLE
+    # today's and tomorrow's prices listed where its plan can say them ahead,
+    # every local hour of each day, for a battery planner to read (HEA-327)
+    if home.day_ahead:
+        assert len(state.attributes["raw_today"]) == 24
+        assert len(state.attributes["raw_tomorrow"]) in (23, 24, 25)
+    else:
+        assert "raw_today" not in state.attributes
 
 
 async def test_it_clears_a_period_and_carries_on(

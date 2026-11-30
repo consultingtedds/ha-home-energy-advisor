@@ -412,6 +412,21 @@ without a step. You can aim it at a spare sensor first to see what it writes.
 Your own sensors, or another integration's, work just as well: the box is only
 there if you want it.
 
+The import and export price sensors also list **today's and tomorrow's prices**,
+hour by hour, as the attributes `raw_today` and `raw_tomorrow`: each a list of
+`hour` and `price`, the shape day-ahead price feeds such as Energi Data Service
+use. A battery planner can read them; for Predbat, name the sensors as
+`metric_energidataservice_import` and `metric_energidataservice_export` in its
+`apps.yaml`. Each day is priced by the plan you're on that day, so a switch at
+midnight is in tomorrow's list before it happens. Only a typed plan can say its
+prices ahead: a plan at a market price, or one with an allowance, lists none.
+The lists are left out of your recorded history.
+
+Wherever your current plan's prices came from a plan you've been on, its bill on
+the card names that plan's prices line by line, as the plan's own bill does,
+rather than one line at the average. Across a change of plan in the period,
+each line also names its plan. Hours at any other price stay on one line.
+
 Each plan you've been on carries a badge on the card: "Your plan since 20 Nov",
 "Your plan until 19 Nov", or "Your plan from 30 Nov" for a switch still to come.
 An offer you're no longer weighing can be ticked **Archived** in its settings: it

@@ -96,6 +96,12 @@ class KnownHome:
     left_out: bool = False
     current_daily_rate: float | None = None
     demand_rate: float | None = None
+    # The rates the current plan's import is billed at, where the plans it was
+    # on name its lines (HEA-330); empty where its prices come from elsewhere.
+    current_band_rates: tuple[float, ...] = ()
+    # Whether its price sensors, once asked for, list today's and tomorrow's
+    # prices: a typed plan's can be said ahead, a market's cannot (HEA-327).
+    day_ahead: bool = False
 
     @property
     def day(self) -> datetime:
@@ -183,6 +189,8 @@ SPANISH_TIME_OF_USE = KnownHome(
     },
     export_price_entity="sensor.export_price",
     periods_after_upgrade=[{"plan": "three_periods"}],
+    current_band_rates=(0.245, 0.098),
+    day_ahead=True,
 )
 
 # Discussion 58's first home: grid and export price sensors with no state class,
