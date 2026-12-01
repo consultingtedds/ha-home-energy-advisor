@@ -32,7 +32,7 @@ only; this file began with the mechanism that writes it.
 below**, because a pending section ends at the next one - so prose after the last
 section is read as part of it and printed to a household.
 
-## Unreleased
+## 1.10.0
 
 **Your price sensors now list today's and tomorrow's prices.** If Home Energy
 Advisor provides your price sensors, they carry `raw_today` and `raw_tomorrow`,
