@@ -2332,6 +2332,43 @@ async def test_the_current_plan_s_bill_names_the_bands_of_the_plan_it_was_on(
     assert current["energy"] == pytest.approx(0.555)
 
 
+@pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
+async def test_a_price_recorded_across_a_band_change_still_names_its_band(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - each hour's recorded price off its band's by the sliver of the
+    # price before that a sensor changing band a moment after the boundary
+    # leaves in the mean, 0.000013 per kWh as measured on a live home
+    _calendar(hass, [])
+    await _energy_dashboard_export(hass, number=0.05)
+    _record_prices(
+        hass,
+        "sensor.grid_buy_price",
+        {hour: 0.309987 if 8 <= hour < 22 else 0.090013 for hour in range(24)},
+    )
+    await async_wait_recording_done(hass)
+    await _set_up(
+        hass,
+        _house(
+            (SUBENTRY_TYPE_GRID, _GRID_PRICED),
+            (SUBENTRY_TYPE_PLAN, _TWO_PRICES),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.45}),
+        ),
+    )
+    await _price_history_from(hass, "Two prices")
+
+    # When
+    current = _by_name(await _compare(hass_ws_client, hass))[_CURRENT]
+
+    # Then - each band named at its own rate, each line what was really paid
+    # (0.4649805 and 0.090013, as the bill rounds them), and nothing left on a
+    # line of its own
+    assert current["breakdown"]["imports"] == [
+        {"name": "Peak", "rate": 0.31, "kwh": 1.5, "amount": 0.465},
+        {"name": "Night", "rate": 0.09, "kwh": 1.0, "amount": 0.09},
+    ]
+
+
 @pytest.mark.usefixtures("recorder_mock")
 async def test_across_a_plan_change_each_line_names_its_plan(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator

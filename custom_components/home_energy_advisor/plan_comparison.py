@@ -1385,6 +1385,12 @@ def _named_by_bands(
 # price it held all hour can differ from the typed one by float rounding.
 _SAME_PRICE = Decimal("0.000001")
 
+# A recorded price this close to a band's is that band's: the mean of the
+# five minutes in which a price sensor changes band carries a sliver of the
+# price before, some 0.00001 per kWh, and the change lands a moment after the
+# boundary. Far below the gap between any two real bands.
+_BAND_PRICE = Decimal("0.0001")
+
 
 def _split(
     lines: tuple[PriceLine, ...],
@@ -1486,7 +1492,7 @@ def _band_priced(
         if plan.import_per_interval:
             return None
         rate = band.import_price
-    if abs(rate - price) > _SAME_PRICE:
+    if abs(rate - price) > _BAND_PRICE:
         return None
     return stand, band.name, rate
 
