@@ -84,7 +84,11 @@ async def async_create_fix_flow(
     Anything else is an Energy Dashboard change.
     """
     if issue_id.startswith(
-        (f"{issues.ISSUE_IMPOSSIBLE_HOUR}_", f"{issues.ISSUE_IMPOSSIBLE_COST}_")
+        (
+            f"{issues.ISSUE_IMPOSSIBLE_HOUR}_",
+            f"{issues.ISSUE_IMPOSSIBLE_COST}_",
+            f"{issues.ISSUE_IMPOSSIBLE_EARNING}_",
+        )
     ):
         return ImpossibleHourFlow(issue_id, data or {})
     if issue_id == issues.ISSUE_CURRENT_PLAN:
@@ -262,10 +266,14 @@ class ImpossibleHourFlow(RepairsFlow):
         self._data = data
         self._value: float | None = None
         self._unit = str(data.get("unit") or UnitOfEnergy.KILO_WATT_HOUR)
-        # The money's own strings begin "impossible_cost_", the energy's
-        # "impossible_".
-        money = data.get("kind") == MONEY
-        self._strings = "impossible_cost_" if money else "impossible_"
+        # The money's own strings begin "impossible_cost_", or for what export
+        # earned "impossible_earning_" (HEA-329); the energy's "impossible_".
+        if data.get("kind") != MONEY:
+            self._strings = "impossible_"
+        elif data.get("earned"):
+            self._strings = "impossible_earning_"
+        else:
+            self._strings = "impossible_cost_"
 
     def _amount(self, value: float) -> str:
         return amount(value, self._unit)

@@ -542,16 +542,18 @@ it was running, even though nothing came from the grid then. The midday hours
 show only what the house itself used. What you paid over the day is the same
 either way; it is shown where the energy went.
 
-If you charge your battery from the grid while the sun is up, check **How your
-battery charges**, in the house settings, is set to **From the grid as well**.
-Otherwise that charge is taken as solar, and the evening reads as free.
+If you charge your battery from the grid while your generation is producing,
+such as in sunny hours, check **How your battery charges**, in the house
+settings, is set to **From the grid while you're generating**. Otherwise that
+charge is taken as your own generation, and the evening reads as free.
 
 ## Self-sufficiency is lower than the Energy Dashboard's
 
 Expected if you have a battery that sometimes charges from the grid. The Energy
 Dashboard's gauge counts everything the battery gives back as your own, even
 energy it was charged with from the grid overnight. Home Energy Advisor counts
-only the solar the battery stored, and shows the rest as **From battery (grid)**.
+only your own generation the battery stored, such as solar, and shows the rest
+as **From battery (grid)**.
 
 Three things can make it lower still:
 
@@ -561,12 +563,12 @@ Three things can make it lower still:
 - **Energy already in the battery at the update** counts the same way, until
   the battery has emptied and filled again.
 - **How your battery charges**, in the house settings, decides the minutes when
-  the battery charges while the house also uses the grid. **From the grid as
-  well** is only for a battery charged from the grid while the sun is up. If
-  yours grid-charges only at night or on a cheap afternoon rate, or the panels
-  feed it directly, choose **Mainly from solar the house doesn't need**: it
-  still counts that grid charging. If yours never takes grid energy, choose
-  **Only from solar**.
+  the battery charges while the house also uses the grid. **From the grid while
+  you're generating** is only for a battery charged from the grid then. If
+  yours grid-charges only at night or on a cheap afternoon rate, or your
+  generation feeds it directly, choose **Mainly from generation the house
+  doesn't need**: it still counts that grid charging. If yours never takes grid
+  energy, choose **Only from your own generation**.
 
 ## HACS is not offering the update yet
 

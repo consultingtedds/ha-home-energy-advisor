@@ -46,6 +46,20 @@ came from a plan you've been on, its bill on the tariff comparison now lists
 each of that plan's prices by name, rather than one line at the average. The
 total is the same.
 
+**Check how your battery charges, if it charges from the grid.** The choices
+under **How your battery charges** now speak of your generation, whatever it is,
+rather than of solar alone, and the second is called **From the grid while
+you're generating**, which is all it was ever for. If your battery takes grid
+energy only at night or on a cheap afternoon rate, the first choice, **Mainly
+from generation the house doesn't need**, still counts that, and books what
+your generation stores as your own. Choose it in **Reconfigure** if you had
+picked the second. Energy already in the battery keeps its cost until it's
+used.
+
+**A Repair about your Energy Dashboard's export compensation now speaks of
+earnings**, and every cost or compensation Repair says plainly that the figure
+is the Energy Dashboard's own, which Home Assistant keeps.
+
 ## 1.9.0
 
 **A plan can carry a demand or capacity charge from a sensor.** If you pay a

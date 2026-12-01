@@ -132,7 +132,7 @@ changes without you saying so.
 | Currency | Yes | The currency your cost sensors report in, such as GBP or EUR |
 | Local generation energy | No | Cumulative generation of your own, whatever the source |
 | House consumption energy | No | Total household consumption, if you measure it directly |
-| How your battery charges | Yes, preset | Mainly from spare solar, from the grid as well, or only from solar - see below |
+| How your battery charges | Yes, preset | Mainly from spare generation, from the grid while you're generating, or only from your own generation - see below |
 
 Every energy input has to be a cumulative counter that only rises, which is what
 Home Assistant calls a `total_increasing` sensor. The setup screen rejects
@@ -182,32 +182,35 @@ no need to change it.
 
 #### How your battery charges
 
-Your meters say how much came in from the grid, how much the panels made and how
-much went into the battery, but not where each one went. Usually that doesn't
-matter. It does in the few minutes when all three happen together - the battery
-charging while the house is also using the grid - and then the answer depends
-on why the battery was charging:
+Your meters say how much came in from the grid, how much your own generation
+made (solar panels, a wind turbine or anything else) and how much went into the
+battery, but not where each one went. Usually that doesn't matter. It does in
+the few minutes when all three happen together - the battery charging while the
+house is also using the grid - and then the answer depends on why the battery
+was charging:
 
-- **Mainly from solar the house doesn't need (most batteries).** In those
-  minutes the house and the battery took turns: a kettle or an oven came on and
-  the house drew from the grid, and the rest of the time the spare sunshine went
-  into the battery. So the battery holds solar, and the grid ran the house. This
-  is the preset, and it is also right for an inverter set to send solar to the
-  battery first, which EcoFlow calls supply priority, and for a battery your
-  panels feed directly. **It still counts grid charging:** a charge at night or
-  on a dull afternoon, with no generation beside it, is grid energy whatever you
-  choose here, and so is anything the battery takes beyond what the panels made.
-  A battery on a cheap overnight or afternoon rate belongs here too.
-- **From the grid as well, on a schedule or by an optimiser.** Only if something
-  charges your battery from the grid on purpose **while the sun is up** - a
-  forced charge, an app such as Predbat - so the grid energy went into the
-  battery because of that charge, and the house kept the sunshine. Choosing it
-  for a battery that only grid-charges when the panels are idle books your solar
-  as bought: stored solar then reads close to nothing, and its value shows under
-  Generation saved instead of under the battery.
-- **Only from solar - grid charging is turned off.** The battery never takes
-  grid energy at all, even in a moment when its meter runs ahead of your
-  panels' meter.
+- **Mainly from generation the house doesn't need, such as spare solar (most
+  batteries).** In those minutes the house and the battery took turns: a kettle
+  or an oven came on and the house drew from the grid, and the rest of the time
+  the spare generation went into the battery. So the battery holds your own
+  energy, and the grid ran the house. This is the preset, and it is also right
+  for an inverter set to send generation to the battery first, which EcoFlow
+  calls supply priority, and for a battery your generation feeds directly. **It
+  still counts grid charging:** a charge at night or on a still or dull
+  afternoon, with no generation beside it, is grid energy whatever you choose
+  here, and so is anything the battery takes beyond what you generated. A
+  battery on a cheap overnight or afternoon rate belongs here too.
+- **From the grid while you're generating, by an optimiser or a forced
+  charge.** Only if something charges your battery from the grid on purpose
+  **while your generation is producing** - a forced charge in sunny hours, an
+  app such as Predbat - so the grid energy went into the battery because of that
+  charge, and the house kept its own generation. Choosing it for a battery that
+  only grid-charges when your generation is idle books your own energy as
+  bought: stored generation then reads close to nothing on the self-sufficiency
+  card, and its value shows under Generation saved instead of under the battery.
+- **Only from your own generation - grid charging is turned off.** The battery
+  never takes grid energy at all, even in a moment when its meter runs ahead of
+  your generation's.
 
 It decides whether the energy in your battery cost what the grid charged or
 nothing, and so what your devices are charged when the battery later runs them.

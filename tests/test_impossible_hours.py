@@ -159,11 +159,14 @@ DAY_PRICE = 0.2
 COST = "sensor.grid_import_cost"
 
 
-def _record_cost(hass: HomeAssistant, fault_kwh: float) -> None:
+def _record_cost(
+    hass: HomeAssistant, fault_kwh: float, statistic_id: str = COST
+) -> None:
     """The Energy Dashboard's cost of the same fortnight, its fault priced too.
 
     A glitch is priced at the hour's real price, as Home Assistant's cost sensor
-    prices whatever the meter reports.
+    prices whatever the meter reports. Export's compensation is recorded the
+    same way.
     """
     total = 0.0
     rows = []
@@ -176,7 +179,7 @@ def _record_cost(hass: HomeAssistant, fault_kwh: float) -> None:
         mean_type=StatisticMeanType.NONE,
         name=None,
         source="recorder",
-        statistic_id=COST,
+        statistic_id=statistic_id,
         unit_class=None,
         unit_of_measurement="EUR",
     )
@@ -717,6 +720,38 @@ async def test_the_meter_and_its_cost_each_raise_a_repair_of_their_own(
         "when": "2026-10-14 20:00",
         "recorded": "3312.30 EUR",
     }
+
+
+COMPENSATION = "sensor.grid_export_compensation"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_export_compensation_raises_a_repair_that_speaks_of_earnings(
+    hass: HomeAssistant,
+) -> None:
+    # Given - a glitch on the export meter, priced into the Energy Dashboard's
+    # compensation for it, as issue 70's household saw
+    _record_fortnight(hass, None)
+    _record_fortnight(hass, 11041.0, statistic_id="sensor.grid_export")
+    _record_cost(hass, 11041.0, statistic_id=COMPENSATION)
+    entry = await _set_up(hass)
+    await _energy_dashboard(hass, {**_PRICED_GRID, "stat_compensation": COMPENSATION})
+
+    # When
+    await impossible_hours.async_check(hass, entry)
+
+    # Then - a Repair of its own kind: what export earned, not what was paid
+    # (HEA-329), and its cause told in those words
+    issue_id = _issue_id("impossible_earning", COMPENSATION)
+    earned = _issue(hass, issue_id)
+    assert earned is not None
+    assert earned.translation_key == "impossible_earning"
+    assert _issue(hass, _issue_id("impossible_cost", COMPENSATION)) is None
+    choice = await _choice(hass, issue_id)
+    assert choice["description_placeholders"]["cause"] == (
+        "This looks like the export meter's whole total being paid for again, as "
+        "happens when its sensor briefly reads zero and then comes back."
+    )
 
 
 @pytest.mark.usefixtures("recorder_mock")

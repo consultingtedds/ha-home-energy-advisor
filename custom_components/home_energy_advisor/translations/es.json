@@ -14,7 +14,7 @@
           "currency": "Moneda para los sensores de coste, p. ej. EUR.",
           "generation_entity": "Generación local acumulada - solar, eólica, hidráulica. Déjalo vacío si no generas nada. Si tienes más de una fuente (dos cadenas de inversor, o solar más eólica), elígelas todas y se sumarán. (Consulta el readme para más ayuda)",
           "house_consumption_entity": "Consumo total del hogar, si se mide directamente.",
-          "battery_charging": "Solo importa si tienes una batería, que se añade por separado después. Decide si la batería se cargó con tus paneles o con la red en los minutos en que se carga mientras la casa también usa la red, y por tanto cuánto costó la energía que almacena. Si no estás seguro, deja la primera opción."
+          "battery_charging": "Solo importa si tienes una batería, que se añade por separado después. Decide si la batería se cargó con tu propia generación, como paneles solares, o con la red en los minutos en que se carga mientras la casa también usa la red, y por tanto cuánto costó la energía que almacena. La primera opción sigue contando la carga desde la red por la noche o con una tarifa barata de tarde: elige la segunda solo si la red la carga mientras tu generación produce. Si no estás seguro, deja la primera opción."
         }
       },
       "grid_meters": {
@@ -68,7 +68,7 @@
           "currency": "Moneda para los sensores de coste, p. ej. EUR.",
           "generation_entity": "Generación local acumulada - solar, eólica, hidráulica. Déjalo vacío si no generas nada. Si tienes más de una fuente (dos cadenas de inversor, o solar más eólica), elígelas todas y se sumarán. (Consulta el readme para más ayuda)",
           "house_consumption_entity": "Consumo total del hogar, si se mide directamente.",
-          "battery_charging": "Solo importa si tienes una batería, que se edita por separado. Decide si la batería se cargó con tus paneles o con la red en los minutos en que se carga mientras la casa también usa la red, y por tanto cuánto costó la energía que almacena. Si no estás seguro, deja la primera opción."
+          "battery_charging": "Solo importa si tienes una batería, que se edita por separado. Decide si la batería se cargó con tu propia generación, como paneles solares, o con la red en los minutos en que se carga mientras la casa también usa la red, y por tanto cuánto costó la energía que almacena. La primera opción sigue contando la carga desde la red por la noche o con una tarifa barata de tarde: elige la segunda solo si la red la carga mientras tu generación produce. Si no estás seguro, deja la primera opción."
         }
       }
     },
@@ -605,9 +605,9 @@
     },
     "battery_charging": {
       "options": {
-        "spare_solar": "Sobre todo con la energía solar que la casa no necesita (la mayoría de baterías)",
-        "grid_too": "También desde la red, con un horario o mediante un optimizador",
-        "solar_only": "Solo con energía solar: la carga desde la red está desactivada"
+        "spare_solar": "Sobre todo con la generación que la casa no necesita, como la solar sobrante (la mayoría de baterías)",
+        "grid_too": "Desde la red mientras generas, por un optimizador o una carga forzada",
+        "solar_only": "Solo con tu propia generación: la carga desde la red está desactivada"
       }
     },
     "plan_price": {
@@ -724,13 +724,42 @@
         }
       }
     },
+    "impossible_earning": {
+      "title": "{sensor} registró más de lo que un hogar podría ganar exportando en una hora",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Una ganancia imposible",
+            "description": "**{sensor}** registró **{recorded}** ganados para la hora desde las **{when}**. Es más de lo que habrían ganado 100 kWh exportados al mejor precio que se pagó a este contador en la semana anterior y la siguiente (**{ceiling}**), así que no puede ser correcto. Es la propia compensación por excedentes de tu panel de energía, que guarda Home Assistant: Home Energy Advisor la encontró, pero no la creó.\n\n{cause}\n\n{suggestion}\n\n{partner}\n\nCorrige lo ganado o déjalo como está. No se cambia nada hasta que confirmes una corrección.",
+            "menu_options": {
+              "correct": "Corregir lo ganado",
+              "leave": "Dejarlo como está"
+            }
+          },
+          "correct": {
+            "title": "Corregir una ganancia imposible",
+            "description": "Indica lo que debería haber ganado la exportación en la hora desde las **{when}**. {suggestion}\n\nNo se cambia nada hasta que lo confirmes en el paso siguiente.",
+            "data": {
+              "value": "Lo que debería haber ganado la hora"
+            }
+          },
+          "confirm": {
+            "title": "¿Cambiar las estadísticas de Home Assistant para esta compensación?",
+            "description": "Esto cambia las estadísticas a largo plazo de Home Assistant para **{sensor}**, la compensación por excedentes que muestra tu panel de energía, en la hora desde las **{when}**:\n\n- de **{recorded}** a **{value}**, un cambio de **{difference}**;\n- tu panel de energía y todos los gráficos o tarjetas que leen esta estadística mostrarán la nueva ganancia para esa hora, y su total acumulado se mueve en la misma cantidad a partir de esa hora;\n- el contador de exportación del que se calculó no cambia: tiene su propia reparación si la necesita.\n\nHome Assistant no guarda forma de deshacerlo. Para revertirlo más adelante, abre Herramientas para desarrolladores > Estadísticas, busca **{sensor}** y vuelve a poner la misma hora en **{recorded}**.\n\nEnvía para hacer el cambio, o cierra esto para dejar la hora como está."
+          }
+        },
+        "abort": {
+          "left_as_it_is": "Se deja como está. La compensación queda tal como se registró, y este aviso se ignora. Para volver a verlo, elige Mostrar reparaciones ignoradas en el menú de tres puntos de Ajustes > Reparaciones."
+        }
+      }
+    },
     "impossible_cost": {
       "title": "{sensor} registró más de lo que se le puede cobrar a un hogar en una hora",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Un coste imposible",
-            "description": "**{sensor}** registró **{recorded}** para la hora desde las **{when}**. Es más de lo que habrían costado 100 kWh al precio más caro que pagó este contador en la semana anterior y la siguiente (**{ceiling}**), así que no puede ser correcto. Es un coste que muestra tu panel de energía.\n\n{cause}\n\n{suggestion}\n\n{partner}\n\nCorrige el coste o déjalo como está. No se cambia nada hasta que confirmes una corrección.",
+            "description": "**{sensor}** registró **{recorded}** para la hora desde las **{when}**. Es más de lo que habrían costado 100 kWh al precio más caro que pagó este contador en la semana anterior y la siguiente (**{ceiling}**), así que no puede ser correcto. Es el propio coste de tu panel de energía, que guarda Home Assistant: Home Energy Advisor lo encontró, pero no lo creó.\n\n{cause}\n\n{suggestion}\n\n{partner}\n\nCorrige el coste o déjalo como está. No se cambia nada hasta que confirmes una corrección.",
             "menu_options": {
               "correct": "Corregir el coste",
               "leave": "Dejarlo como está"
@@ -1017,6 +1046,16 @@
     "impossible_cost_suggest_days": "Durante la semana anterior y la siguiente, este coste fue de {low} a {high} a esta hora, así que se sugiere {suggestion}.",
     "impossible_cost_suggest_none": "No hay suficiente información alrededor para sugerir un valor, así que indica lo que crees que debería haber costado.",
     "impossible_cost_partner": "Este coste se calculó a partir de la lectura de {sensor} para la misma hora. Si también es incorrecta, tiene su propia reparación, así que puedes corregirla allí, arreglarla tú mismo o dejarla.",
+    "impossible_earning_cause_counted_again": "Parece que se ha vuelto a pagar todo el total del contador de exportación, como ocurre cuando su sensor marca cero un momento y luego vuelve.",
+    "impossible_earning_cause_fell": "Lo ganado bajó esta cantidad en una hora.",
+    "impossible_earning_cause_jumped": "Lo ganado saltó esta cantidad en una hora.",
+    "impossible_earning_cause_restarted": "Las estadísticas de esta compensación volvieron a empezar su total acumulado desde cero aquí, así que esta hora aparece como una caída del tamaño de todo lo ganado antes. Es un reinicio de las estadísticas, no dinero retirado.",
+    "impossible_earning_suggest_restarted": "Lo ganado a lo largo del reinicio no se conoce por las estadísticas, así que se sugiere 0: lo que se registró, y nada más.",
+    "impossible_earning_suggest_window": "En los cinco minutos desde las {window} lo ganado saltó {jump}; el resto de la hora sumó {rest}, así que se sugiere {suggestion}.",
+    "impossible_earning_suggest_price": "{energy} exportados al precio de esta hora, {price}, ganan {suggestion}, así que se sugiere eso.",
+    "impossible_earning_suggest_days": "Durante la semana anterior y la siguiente, esta hora ganó de {low} a {high}, así que se sugiere {suggestion}.",
+    "impossible_earning_suggest_none": "No hay suficiente información alrededor para sugerir un valor, así que indica lo que crees que debería haber ganado. Si no exportabas entonces, es 0.",
+    "impossible_earning_partner": "Esto se calculó a partir de la lectura de {sensor} para la misma hora. Si también es incorrecta, tiene su propia reparación, así que puedes corregirla allí, arreglarla tú mismo o dejarla.",
     "plan_weekdays": "Días laborables",
     "plan_rest_days": "Fines de semana y festivos",
     "plan_every_day": "Todos los días",

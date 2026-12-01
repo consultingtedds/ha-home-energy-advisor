@@ -314,6 +314,21 @@ def dashboard_money(
     return money
 
 
+def dashboard_compensation(
+    prefs: Any,  # noqa: ANN401 - untyped HA prefs
+    cost_sensors: Mapping[str, str],
+) -> set[str]:
+    """The money statistics among `dashboard_money` that export earned (HEA-329)."""
+    earned: set[str] = set()
+    for source in (prefs or {}).get("energy_sources", []):
+        if source.get("type") == "grid":
+            for flow in source.get("flow_to") or [source]:
+                earned |= set(
+                    _money_of(flow, "stat_energy_to", "stat_compensation", cost_sensors)
+                )
+    return earned
+
+
 def grid_import_costs(
     prefs: Any,  # noqa: ANN401 - untyped HA prefs
     cost_sensors: Mapping[str, str],

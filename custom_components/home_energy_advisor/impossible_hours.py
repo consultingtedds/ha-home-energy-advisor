@@ -46,7 +46,12 @@ from .const import (
     CONF_HOUSE_CONSUMPTION_ENTITY,
     IMPOSSIBLE_KWH_PER_HOUR,
 )
-from .energy_dashboard import async_energy_prefs, dashboard_meters, dashboard_money
+from .energy_dashboard import (
+    async_energy_prefs,
+    dashboard_compensation,
+    dashboard_meters,
+    dashboard_money,
+)
 from .house_inputs import batteries_of, grid_meters_of, house_entities
 
 if TYPE_CHECKING:
@@ -100,6 +105,8 @@ class Checked:
     statistic_id: str
     kind: str = ENERGY
     partner: str | None = None
+    # Money that export earned, the Energy Dashboard's compensation (HEA-329).
+    earned: bool = False
 
 
 @dataclass(frozen=True)
@@ -135,12 +142,17 @@ class ImpossibleHour:
     partner: str | None = None
     ceiling: float = IMPOSSIBLE_KWH_PER_HOUR
     restarted: bool = False
+    earned: bool = False
 
     @property
     def translation_key(self) -> str:
-        """The Repair it raises: an impossible hour of energy, or of cost."""
+        """The Repair it raises: an impossible hour of energy, cost or earnings."""
         if self.kind == MONEY:
-            return issues.ISSUE_IMPOSSIBLE_COST
+            return (
+                issues.ISSUE_IMPOSSIBLE_EARNING
+                if self.earned
+                else issues.ISSUE_IMPOSSIBLE_COST
+            )
         return issues.ISSUE_IMPOSSIBLE_HOUR
 
     @property
@@ -176,6 +188,7 @@ class ImpossibleHour:
         return {
             "statistic_id": self.statistic_id,
             "kind": self.kind,
+            "earned": self.earned,
             "unit": self.unit,
             "partner": self.partner,
             "start": self.start.isoformat(),
@@ -217,6 +230,7 @@ def checked_statistics(
     Energy Dashboard's cost or compensation for each of its grid meters.
     """
     money = dashboard_money(prefs, cost_sensors)
+    earned = dashboard_compensation(prefs, cost_sensors)
     priced = {meter: statistic for statistic, meter in money.items()}
     meters = checked_meters(entry)
     for used in dashboard_meters(prefs).values():
@@ -225,7 +239,7 @@ def checked_statistics(
         meter: Checked(meter, ENERGY, priced.get(meter)) for meter in sorted(meters)
     }
     checked |= {
-        statistic: Checked(statistic, MONEY, meter)
+        statistic: Checked(statistic, MONEY, meter, earned=statistic in earned)
         for statistic, meter in money.items()
     }
     return checked
@@ -255,7 +269,7 @@ def impossible_hours(
             found += _impossible_energy(statistic, rows, what.partner)
         elif what.partner is not None:
             found += _impossible_money(
-                statistic,
+                what,
                 rows,
                 changes.get(what.partner, []),
                 what.partner,
@@ -424,13 +438,17 @@ def _impossible_energy(
 
 
 def _impossible_money(
-    statistic: str,
+    what: Checked,
     rows: list[_Row],
     meter_rows: list[_Row],
     meter: str,
     unit: str,
 ) -> list[ImpossibleHour]:
-    """A cost's impossible hours, each judged against its meter's prices."""
+    """A cost's impossible hours, each judged against its meter's prices.
+
+    `what` is the money statistic checked, and whether export earned it.
+    """
+    statistic, earned = what.statistic_id, what.earned
     energy = {row.moment: row for row in meter_rows}
     meter_ordinary = _ordinary(
         meter_rows,
@@ -479,6 +497,7 @@ def _impossible_money(
                 partner=meter,
                 ceiling=ceiling,
                 restarted=row.restarted,
+                earned=earned,
             )
         )
     return found
@@ -667,7 +686,11 @@ def _last_rows_before(
 
 def _clear_answered(hass: HomeAssistant, raised: set[str]) -> None:
     """Withdraw every Repair from an earlier check whose hour is no longer found."""
-    for key in (issues.ISSUE_IMPOSSIBLE_HOUR, issues.ISSUE_IMPOSSIBLE_COST):
+    for key in (
+        issues.ISSUE_IMPOSSIBLE_HOUR,
+        issues.ISSUE_IMPOSSIBLE_COST,
+        issues.ISSUE_IMPOSSIBLE_EARNING,
+    ):
         for subject in issues.async_raised_subjects(hass, key):
             if (issue_id := f"{key}_{subject}") not in raised:
                 issues.async_clear(hass, issue_id)
