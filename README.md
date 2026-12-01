@@ -784,20 +784,20 @@ Each tracked device gets its own device in Home Assistant, carrying these:
 **If you have no generation and no battery, seven of those are switched off.**
 Without a second source there is nothing to split: Cost at Grid Price would
 equal Actual Cost, Cost Savings would always be zero, Energy From Grid would
-equal Energy Used, and the other four would never move.
+equal Energy Used, and the other four would never move. They are still created,
+so nothing changes if you add solar panels or other generation later - you would
+just switch them back on in Home Assistant, and they carry the figures from then on.
 
 **If you have no battery, Energy From Battery (Solar) is switched off**, for the
-same reason: solar used straight off your panels never went through a battery.
-
-With **Publish a cost range for each device** turned on in the integration's
-options, each device also carries **Lowest Possible Cost** and **Highest Possible
-Cost**: the widest range the readings allow for what it cost. They are still created,
-so nothing changes if you fit panels later - you would just switch them back on
-in Home Assistant, and they carry the figures from then on.
+same reason: generation used the moment it is made never went through a battery.
 
 This applies to new installs. If you already have them and would rather not have them,
 you can simply disable them under **Settings > Devices & services > Entities**; their
 daily and monthly totals are then removed for you at the next restart.
+
+With **Publish a cost range for each device** turned on in the integration's
+options, each device also carries **Lowest Possible Cost** and **Highest Possible
+Cost**: the widest range the readings allow for what it cost.
 
 Each tracked device also carries one sensor that is not a figure:
 
@@ -835,9 +835,10 @@ More devices are created alongside them:
 ### What your battery saved you
 
 Cost Savings tells you what you saved against buying everything from the grid,
-but it cannot tell you which of your kit earned it. On a house with panels most
-of it is the sun, and a battery that was charged at the wrong time can be losing
-you money inside a figure that still looks healthy.
+but it cannot tell you which of your kit earned it. On a house with solar panels
+or other generation most of it is that generation, and a battery that was
+charged at the wrong time can be losing you money inside a figure that still
+looks healthy.
 
 **Battery Savings** is the battery's own half of that: energy that came out of
 the battery, valued at what buying it from the grid at that moment would have
@@ -847,7 +848,7 @@ the battery is charged dear and discharged cheap** - which is worth knowing, and
 is invisible in Cost Savings.
 
 The two halves add up: whatever is not the battery's saving is your generation's.
-Energy your panels put into the battery and you used later counts as the
+Generation that went into the battery and you used later counts as the
 battery's, because without it that energy would have been exported and the
 evening's bought at full price.
 
