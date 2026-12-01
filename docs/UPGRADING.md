@@ -54,7 +54,8 @@ energy only at night or on a cheap afternoon rate, the first choice, **Mainly
 from generation the house doesn't need**, still counts that, and books what
 your generation stores as your own. Choose it in **Reconfigure** if you had
 picked the second. Energy already in the battery keeps its cost until it's
-used.
+used. The self-sufficiency card likewise now says **stored generation** where
+it said stored solar.
 
 **A Repair about your Energy Dashboard's export compensation now speaks of
 earnings**, and every cost or compensation Repair says plainly that the figure
