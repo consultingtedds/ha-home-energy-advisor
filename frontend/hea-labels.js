@@ -105,14 +105,14 @@ export const DEFAULTS = Object.freeze({
   from_generation: "From generation",
   from_battery: "From the battery",
   from_battery_grid: "From battery (grid)",
-  of_which_stored_solar: "Of which stored solar",
+  of_which_stored_solar: "Of which stored generation",
   energy_used_came_from: "Where the {energy} of energy used came from",
-  including_stored_solar: "including stored solar",
+  including_stored_solar: "including stored generation",
   energy_used: "Energy used",
   unaccounted: "Unaccounted",
   self_sufficiency_note:
-    "Solar stored in the battery counts as your own. Battery energy charged " +
-    "from the grid does not, and is shown on its own.",
+    "Generation stored in the battery, such as solar, counts as your own. " +
+    "Battery energy charged from the grid does not, and is shown on its own.",
   household: "Household",
   generation_saved: "Generation saved",
   battery_saved: "Battery saved",

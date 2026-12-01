@@ -557,7 +557,7 @@ as **From battery (grid)**.
 
 Three things can make it lower still:
 
-- **A period from before the update that added stored solar.** Battery energy
+- **A period from before the update that added stored generation.** Battery energy
   from then counts as charged from the grid, because nothing recorded where it
   came from. The gap closes as those days fall out of the period you pick.
 - **Energy already in the battery at the update** counts the same way, until
