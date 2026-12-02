@@ -32,6 +32,17 @@ only; this file began with the mechanism that writes it.
 below**, because a pending section ends at the next one - so prose after the last
 section is read as part of it and printed to a household.
 
+## Unreleased
+
+**Your plan's export, as the bill pays it.** If Home Energy Advisor provides
+your price sensors, it now also adds **Export compensation**, what your plan has
+paid for export. If your plan pays for export only up to each month's energy
+cost, point your Energy Dashboard's export at it as the entity tracking the
+total compensation, in place of the export price. The Energy Dashboard then
+credits only what the bill pays. It counts from when it's added, so months
+before stay as the Energy Dashboard recorded them. **Could have earned** still
+uses your plan's export price.
+
 ## 1.10.0
 
 **Your price sensors now list today's and tomorrow's prices.** If Home Energy

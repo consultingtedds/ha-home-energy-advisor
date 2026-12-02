@@ -415,6 +415,21 @@ without a step. You can aim it at a spare sensor first to see what it writes.
 Your own sensors, or another integration's, work just as well: the box is only
 there if you want it.
 
+It also adds **Export compensation**: what your plan has paid for export, as a
+running total in money. Many plans pay for export only up to what the month's
+energy cost, and some carry the rest to the next month. A price per kWh can't
+say that, because whether a kWh is paid depends on what you import later in the
+month. So if your plan has a cap, point your Energy Dashboard's export at this
+instead of the export price, as the entity tracking the total compensation. Each
+month runs from the plan's billing day, the 1st for now, and pays as the plan's
+cap allows, the same way the card compares plans. A change of plan starts a new
+month, with nothing carried over. It counts your grid meters as they move, at
+the price in force, and carries on across a restart. On a plan at a market price
+it can go down: an hour that pays you to import lowers the month's cap, and one
+that charges you to export lowers what export earned. Home Energy Advisor still
+values each kWh exported at the export price sensor, so **Could have earned** is
+unchanged.
+
 The import and export price sensors also list **today's and tomorrow's prices**,
 hour by hour, as the attributes `raw_today` and `raw_tomorrow`: each a list of
 `hour` and `price`, the shape day-ahead price feeds such as Energi Data Service
