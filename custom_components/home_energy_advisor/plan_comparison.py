@@ -67,7 +67,7 @@ from .const import (
     SUBENTRY_TYPE_PLAN,
 )
 from .current_plan import current_plan_of
-from .energy_dashboard import async_energy_prefs, export_price_in, grid_import_costs
+from .energy_dashboard import async_energy_prefs, export_price_of, grid_import_costs
 from .engine.plan_pricing import (
     ExportCap,
     IntervalOfEnergy,
@@ -294,7 +294,7 @@ async def _paid_prices(hass: HomeAssistant, entry: ConfigEntry) -> _Paid | None:
     if current is None:
         return None
     prefs = await async_energy_prefs(hass)
-    entity, number = export_price_in(prefs)
+    entity, number = export_price_of(hass, prefs)
     costs = grid_import_costs(
         prefs, hass.data.get("energy", {}).get("cost_sensors", {})
     )

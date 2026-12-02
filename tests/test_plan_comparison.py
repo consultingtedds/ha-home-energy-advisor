@@ -26,6 +26,7 @@ from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import CONF_NAME
 from homeassistant.core import ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -1684,7 +1685,11 @@ def _current_plan(**rules: Any) -> tuple[str, dict[str, Any]]:  # noqa: ANN401 -
 
 
 async def _energy_dashboard_export(
-    hass: HomeAssistant, *, entity: str | None = None, number: float | None = None
+    hass: HomeAssistant,
+    *,
+    entity: str | None = None,
+    number: float | None = None,
+    compensation: str | None = None,
 ) -> None:
     """The Energy Dashboard's grid source, its export priced as given."""
     manager = await async_get_manager(hass)
@@ -1694,6 +1699,7 @@ async def _energy_dashboard_export(
         "stat_energy_to": "sensor.grid_export",
         "entity_energy_price_export": entity,
         "number_energy_price_export": number,
+        "stat_compensation": compensation,
     }
     update: Any = {"energy_sources": [source]}
     await manager.async_update(update)
@@ -1794,6 +1800,44 @@ async def test_export_follows_the_energy_dashboard_s_export_price(
     result = await _compare(hass_ws_client, hass)
 
     # Then
+    assert _by_name(result)[_CURRENT]["export_credit"] == pytest.approx(2.0 * 0.06)
+
+
+@pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
+async def test_export_credited_by_our_own_total_follows_our_export_price(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - export credited by this integration's compensation total, whose
+    # export price sensor recorded 0.06 that day (HEA-331)
+    registry = er.async_get(hass)
+    for key in ("export_price", "export_compensation"):
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"provided_current_plan_{key}",
+            suggested_object_id=f"home_energy_advisor_{key}",
+        )
+    _record_prices(
+        hass,
+        "sensor.home_energy_advisor_export_price",
+        dict.fromkeys(range(24), 0.06),
+    )
+    await async_wait_recording_done(hass)
+    await _energy_dashboard_export(
+        hass, compensation="sensor.home_energy_advisor_export_compensation"
+    )
+    await _set_up(
+        hass,
+        _house(
+            (SUBENTRY_TYPE_GRID, _GRID),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.45}),
+        ),
+    )
+
+    # When
+    result = await _compare(hass_ws_client, hass)
+
+    # Then - the 2 kWh exported at the price the total is built from
     assert _by_name(result)[_CURRENT]["export_credit"] == pytest.approx(2.0 * 0.06)
 
 

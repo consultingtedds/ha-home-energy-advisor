@@ -19,6 +19,7 @@ import pytest
 from homeassistant.config_entries import SOURCE_USER, ConfigSubentryData
 from homeassistant.const import CONF_NAME
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -461,6 +462,36 @@ async def test_editing_a_grid_meter_says_which_export_price_is_used(
 
     # Then - said where they look, and where to change it (HEA-250)
     assert result["description_placeholders"] == {"export_price": said}
+
+
+async def test_export_credited_by_our_own_total_is_said_to_come_from_the_plan(
+    hass: HomeAssistant,
+) -> None:
+    # Given - the Energy Dashboard credits export by this integration's
+    # compensation total, which has no rate of its own (HEA-331)
+    registry = er.async_get(hass)
+    for key in ("export_price", "export_compensation"):
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"provided_current_plan_{key}",
+            suggested_object_id=f"home_energy_advisor_{key}",
+        )
+    compensated = {
+        **_DAY,
+        "stat_compensation": "sensor.home_energy_advisor_export_compensation",
+    }
+    with _with_energy_dashboard(compensated):
+        # When
+        result = await _edit_grid_meter(hass)
+
+    # Then - the price the total is built from, changed on the plan
+    assert result["description_placeholders"] == {
+        "export_price": "Exports are priced by "
+        "sensor.home_energy_advisor_export_price, your current plan's export "
+        "price, which your Energy Dashboard's export compensation is built "
+        "from. Change it on the plan."
+    }
 
 
 async def test_the_older_flow_arrays_name_the_export_price_just_the_same(

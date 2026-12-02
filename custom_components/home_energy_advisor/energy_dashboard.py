@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import CONF_NAME
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import translation
 
 from .const import (
@@ -80,7 +82,54 @@ async def async_energy_prefs(hass: HomeAssistant) -> Any:  # noqa: ANN401 - unty
     return manager.data
 
 
-def export_price_in(prefs: Any) -> tuple[str | None, Decimal | None]:  # noqa: ANN401 - untyped Energy Dashboard preference structure
+def export_price_of(
+    hass: HomeAssistant,
+    prefs: Any,  # noqa: ANN401 - untyped Energy Dashboard preference structure
+) -> tuple[str | None, Decimal | None]:
+    """What a household is paid for exporting, following this integration's own.
+
+    As `export_price_in`, except that export credited by the compensation total
+    this integration provides is priced at the export price sensor that total is
+    built from (HEA-331). A capped plan's export reaches the Energy Dashboard as
+    that total, which has no rate in it, while what each kWh exported is worth
+    is still the plan's export price.
+    """
+    return export_price_in(prefs, own_compensations(hass))
+
+
+@callback
+def own_compensations(hass: HomeAssistant) -> dict[str, str]:
+    """Each export compensation total provided here, with the price it is paid at.
+
+    Keyed by the total's entity, valued by the export price sensor beside it,
+    as the price sensors name their unique ids.
+    """
+    registry = er.async_get(hass)
+    found: dict[str, str] = {}
+    for entity in registry.entities.values():
+        if entity.platform != DOMAIN or not entity.unique_id.endswith(
+            _OWN_COMPENSATION
+        ):
+            continue
+        price = registry.async_get_entity_id(
+            "sensor",
+            DOMAIN,
+            entity.unique_id.removesuffix(_OWN_COMPENSATION) + _OWN_EXPORT_PRICE,
+        )
+        if price is not None:
+            found[entity.entity_id] = price
+    return found
+
+
+# The ends of the price sensors' unique ids, `{entry}_current_plan_{key}`.
+_OWN_COMPENSATION = "_current_plan_export_compensation"
+_OWN_EXPORT_PRICE = "_current_plan_export_price"
+
+
+def export_price_in(
+    prefs: Any,  # noqa: ANN401 - untyped Energy Dashboard preference structure
+    own: Mapping[str, str] = MappingProxyType({}),
+) -> tuple[str | None, Decimal | None]:
     """What a household is paid for exporting, as an entity or a flat number.
 
     Home Assistant holds a grid source's flows two ways: on the source itself
@@ -95,7 +144,9 @@ def export_price_in(prefs: Any) -> tuple[str | None, Decimal | None]:  # noqa: A
 
     Neither is returned for a household who tracks export as a compensation
     statistic rather than a rate: there is no price in that, and a guessed one
-    would be worse than the honest nothing they get today.
+    would be worse than the honest nothing they get today. The one exception is
+    a total in `own`, which maps a compensation total to the price entity it is
+    built from: that entity is returned, as `export_price_of` asks (HEA-331).
 
     Read here for both the engine and the settings that show it (HEA-250), so
     the price a household is shown is the one the figures use.
@@ -105,27 +156,41 @@ def export_price_in(prefs: Any) -> tuple[str | None, Decimal | None]:  # noqa: A
     for source in (prefs.get("energy_sources") or []) if prefs else []:
         if source.get("type") != "grid":
             continue
-        # Read by shape, never by falling back from one to the other. The two
-        # do not name this the same: on a `flow_to` entry the export price is
-        # `entity_energy_price`, while on the source that key is the *import*
-        # price and the export one carries a suffix. Treating the source as a
-        # flow therefore reads the import price and calls it export - which is
-        # what 0.8.0 did, on the shape most households are on (HEA-209).
-        exports = source.get("flow_to")
-        if exports:
-            entity = exports[0].get("entity_energy_price")
-            number = exports[0].get("number_energy_price")
-        else:
-            entity = source.get("entity_energy_price_export")
-            number = source.get("number_energy_price_export")
+        entity, number, compensation = _export_side(source)
         if entity:
             return str(entity), None
+        if compensation in own:
+            return own[compensation], None
         if number is not None:
             try:
                 return None, Decimal(str(number))
             except InvalidOperation:
                 return None, None
     return None, None
+
+
+def _export_side(source: Mapping[str, Any]) -> tuple[Any, Any, Any]:
+    """A grid source's export price entity, price number and compensation total.
+
+    Read by shape, never by falling back from one to the other. The two do not
+    name this the same: on a `flow_to` entry the export price is
+    `entity_energy_price`, while on the source that key is the *import* price
+    and the export one carries a suffix. Treating the source as a flow therefore
+    reads the import price and calls it export - which is what 0.8.0 did, on the
+    shape most households are on (HEA-209).
+    """
+    if exports := source.get("flow_to"):
+        flow = exports[0]
+        return (
+            flow.get("entity_energy_price"),
+            flow.get("number_energy_price"),
+            flow.get("stat_compensation"),
+        )
+    return (
+        source.get("entity_energy_price_export"),
+        source.get("number_energy_price_export"),
+        source.get("stat_compensation"),
+    )
 
 
 async def async_export_price_said(hass: HomeAssistant, prefs: Any) -> str:  # noqa: ANN401 - untyped HA prefs
@@ -136,11 +201,16 @@ async def async_export_price_said(hass: HomeAssistant, prefs: Any) -> str:  # no
     here (ADR-0026), so they are told which one it is rather than given a field
     (HEA-250, discussion 48).
     """
-    entity, number = export_price_in(prefs)
+    entity, number = export_price_of(hass, prefs)
     strings = await translation.async_get_translations(
         hass, hass.config.language, "common", {DOMAIN}
     )
     prefix = f"component.{DOMAIN}.common."
+    if entity is not None and export_price_in(prefs)[0] is None:
+        # Not named in the Energy Dashboard, so followed from our own total.
+        return strings.get(f"{prefix}export_price_own", _SAID_OWN).replace(
+            "{entity}", entity
+        )
     if entity is not None:
         return strings.get(f"{prefix}export_price_entity", _SAID_ENTITY).replace(
             "{entity}", entity
@@ -156,6 +226,11 @@ async def async_export_price_said(hass: HomeAssistant, prefs: Any) -> str:  # no
 _SAID_ENTITY = (
     "Exports are priced by {entity}, from your Energy Dashboard's grid settings. "
     "Change it there."
+)
+_SAID_OWN = (
+    "Exports are priced by {entity}, your current plan's export price, which "
+    "your Energy Dashboard's export compensation is built from. Change it on "
+    "the plan."
 )
 _SAID_FIXED = (
     "Exports are priced at {price} per kWh, from your Energy Dashboard's grid "

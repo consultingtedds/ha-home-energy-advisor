@@ -2528,3 +2528,63 @@ async def test_a_static_export_price_is_read_from_the_modern_shape_too(
     coordinator = entry.runtime_data
     aircon = next(iter(coordinator.data.devices.values()))
     assert aircon.forgone_export == Decimal("0.1")
+
+
+def _compensated_by(statistic: str) -> MagicMock:
+    """The on-source shape, export credited by a compensation total, not a price."""
+    manager = _export_prefs_on_source()
+    manager.data["energy_sources"][0]["stat_compensation"] = statistic
+    return manager
+
+
+def _own_price_sensors(hass: HomeAssistant) -> None:
+    """This integration's export price and export compensation, as provided.
+
+    The export price reads five cents, as `_run_solar` sets the household's.
+    """
+    registry = er.async_get(hass)
+    for key in ("export_price", "export_compensation"):
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"provided_current_plan_{key}",
+            suggested_object_id=f"home_energy_advisor_{key}",
+        )
+    hass.states.async_set("sensor.home_energy_advisor_export_price", "0.05")
+
+
+async def test_the_export_price_follows_this_integrations_own_compensation_back(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Export credited by our own total is priced at our own export price (HEA-331).
+
+    A capped plan's export is told to the Energy Dashboard as a running total,
+    which has no rate in it. Where the total is this integration's, the rate it
+    is built from is its export price sensor, so the engine reads that.
+    """
+    # Given - the Energy Dashboard credits export by this integration's total
+    _own_price_sensors(hass)
+
+    # When
+    entry = await _run_solar(
+        hass, freezer, _compensated_by("sensor.home_energy_advisor_export_compensation")
+    )
+
+    # Then - half a kilowatt hour of sunshine at five cents
+    aircon = next(iter(entry.runtime_data.data.devices.values()))
+    assert aircon.forgone_export == Decimal("0.025")
+
+
+async def test_a_compensation_total_of_the_households_own_has_no_price_in_it(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - our sensors exist, but the Energy Dashboard credits export by a
+    # total the household keeps itself
+    _own_price_sensors(hass)
+
+    # When
+    entry = await _run_solar(hass, freezer, _compensated_by("sensor.my_compensation"))
+
+    # Then - no rate is guessed from it
+    aircon = next(iter(entry.runtime_data.data.devices.values()))
+    assert aircon.forgone_export == Decimal(0)

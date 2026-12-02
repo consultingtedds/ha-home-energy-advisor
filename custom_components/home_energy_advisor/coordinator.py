@@ -56,7 +56,7 @@ from .const import (
     SUBENTRY_TYPE_DEVICE,
 )
 from .energy_dashboard import async_check as async_check_energy_dashboard
-from .energy_dashboard import export_price_in
+from .energy_dashboard import export_price_of
 from .engine.accountant import Accountant, SourceRole, Totals
 from .engine.battery_shares import BatteryMeters
 from .engine.energy_source import EnergyUnit, energy_unit
@@ -423,7 +423,7 @@ class HeaCoordinator(DataUpdateCoordinator[Totals]):
         at startup names a fixed list. Doing nothing where it has not changed
         keeps an edit elsewhere in the preferences from dropping a reading.
         """
-        entity, number = export_price_in(prefs)
+        entity, number = export_price_of(self.hass, prefs)
         if number is not None:
             self._accountant.record_export_price(dt_util.utcnow(), number)
         if entity == self._export_price_entity:

@@ -1082,6 +1082,7 @@
     "plan_allowance_week": "Cada semana, desde el lunes",
     "plan_allowance_month": "Cada mes",
     "export_price_entity": "La exportación se valora con {entity}, de la configuración de red de tu Panel de energía. Cámbialo allí.",
+    "export_price_own": "La exportación se valora con {entity}, el precio de exportación de tu tarifa actual, con el que se calcula la compensación de excedentes de tu Panel de energía. Cámbialo en la tarifa.",
     "export_price_fixed": "La exportación se valora a {price} por kWh, de la configuración de red de tu Panel de energía. Cámbialo allí.",
     "export_price_none": "No hay precio de exportación en tu Panel de energía, así que Podría haber ganado se queda en cero. Pon uno en su configuración de red para verlo.",
     "card_paid": "Pagado",

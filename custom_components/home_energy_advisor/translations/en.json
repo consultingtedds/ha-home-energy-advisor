@@ -1082,6 +1082,7 @@
     "plan_allowance_week": "Each week, from Monday",
     "plan_allowance_month": "Each month",
     "export_price_entity": "Exports are priced by {entity}, from your Energy Dashboard's grid settings. Change it there.",
+    "export_price_own": "Exports are priced by {entity}, your current plan's export price, which your Energy Dashboard's export compensation is built from. Change it on the plan.",
     "export_price_fixed": "Exports are priced at {price} per kWh, from your Energy Dashboard's grid settings. Change it there.",
     "export_price_none": "No export price is set in your Energy Dashboard, so Could have earned stays at zero. Set one in its grid settings to see it.",
     "card_paid": "Paid",
