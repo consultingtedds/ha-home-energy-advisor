@@ -73,6 +73,22 @@ describe("registration", () => {
   });
 });
 
+describe("beside other cards", () => {
+  it("fills the grid cell it is given, so a row of cards ends level", async () => {
+    // Given - a wall-tablet dashboard with the cards two by two: a grid card
+    // stretches each cell to the row's tallest, and a card as tall as its own
+    // content ended short of it (discussion 72)
+    const card = mount(aHass());
+
+    // When
+    await settled(card);
+
+    // Then - as Home Assistant's own energy usage graph card fills its cell
+    const haCard = card.shadowRoot.querySelector("ha-card");
+    expect(getComputedStyle(haCard).height).toBe("100%");
+  });
+});
+
 describe("configuration", () => {
   it("rejects a device filter that is not a list", () => {
     // Given - a hand-edited dashboard yaml

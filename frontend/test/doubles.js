@@ -247,7 +247,15 @@ export const aHass = ({
   callWS: callWS ?? vi.fn().mockResolvedValue(response),
 });
 
-export const text = (card) => card.shadowRoot.textContent;
+/**
+ * What the card shows, without its stylesheet: a rule such as `height: 100%`
+ * is not a figure the card says (HEA-332).
+ */
+export const text = (card) =>
+  [...card.shadowRoot.childNodes]
+    .filter((node) => node.nodeName !== "STYLE")
+    .map((node) => node.textContent)
+    .join("");
 
 export const stateOf = (card) =>
   card.shadowRoot.querySelector("[data-state]").dataset.state;

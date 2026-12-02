@@ -40,6 +40,11 @@ const BASE_STYLE = `
     --hea-space-m: 12px;
     --hea-space-l: 16px;
   }
+  /* Fills the grid cell it is given, as Home Assistant's energy usage graph
+     card does, so cards side by side in a grid or a stack end level. Alone in
+     a cell or in a masonry view the cell is only as tall as the card, and
+     nothing changes (discussion 72, HEA-332). */
+  ha-card { height: 100%; }
   .body { padding: var(--hea-space-l); }
   .period {
     margin-top: var(--hea-space-l);
