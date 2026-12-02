@@ -32,6 +32,7 @@ from custom_components.home_energy_advisor.engine.plan_pricing import (
     PlanCost,
     PlanGap,
     PriceLine,
+    billing_month_start,
     days_covered,
     price_plan,
 )
@@ -699,7 +700,9 @@ APRIL = date(2026, 4, 15)
 MAY = date(2026, 5, 15)
 
 
-def capped_plan(cap: ExportCap, *, daily_charge: str = "0") -> Plan:
+def capped_plan(
+    cap: ExportCap, *, daily_charge: str = "0", billing_day: int = 1
+) -> Plan:
     """Import at 0.20 and export at 0.10 all day, capped as `cap` says."""
     return Plan(
         name=f"Capped {cap}",
@@ -707,6 +710,7 @@ def capped_plan(cap: ExportCap, *, daily_charge: str = "0") -> Plan:
         daily_charge=Decimal(daily_charge),
         export_price=Decimal("0.10"),
         export_cap=cap,
+        billing_day=billing_day,
     )
 
 
@@ -825,6 +829,80 @@ def test_a_month_is_a_calendar_month_in_local_time() -> None:
     # Then - May's export meets May's energy cost, which is nothing
     assert cost.export_credit == Decimal(0)
     assert cost.export_unpaid == Decimal("3.00")
+
+
+def test_a_month_runs_from_the_plans_billing_day() -> None:
+    # Given - billed from the 15th: import on 14 April (2.00), export on the 15th
+    # (3.00), which a calendar month would cap together
+    intervals = [
+        hour(date(2026, 4, 14), 12, "10", "0"),
+        hour(date(2026, 4, 15), 12, "0", "30"),
+    ]
+
+    # When
+    cost = price_plan(
+        capped_plan(ExportCap.MONTHLY, billing_day=15),
+        intervals,
+        days=Decimal(0),
+        holidays=(),
+    )
+
+    # Then - the export starts a new billing month with no energy cost to offset
+    assert cost.export_credit == Decimal(0)
+    assert cost.export_unpaid == Decimal("3.00")
+
+
+def test_a_billing_day_past_a_short_months_end_falls_on_its_last_day() -> None:
+    # Given - billed from the 31st: import on 27 February (2.00), export on the
+    # 28th (3.00), the last day February has
+    intervals = [
+        hour(date(2026, 2, 27), 12, "10", "0"),
+        hour(date(2026, 2, 28), 12, "0", "30"),
+    ]
+
+    # When
+    cost = price_plan(
+        capped_plan(ExportCap.MONTHLY, billing_day=31),
+        intervals,
+        days=Decimal(0),
+        holidays=(),
+    )
+
+    # Then - the 28th starts February's billing month
+    assert cost.export_credit == Decimal(0)
+    assert cost.export_unpaid == Decimal("3.00")
+
+
+@pytest.mark.parametrize(
+    ("day", "starts"),
+    [
+        (date(2026, 4, 14), date(2026, 3, 15)),
+        (date(2026, 4, 15), date(2026, 4, 15)),
+        (date(2026, 1, 10), date(2025, 12, 15)),
+    ],
+)
+def test_a_billing_month_starts_on_the_billing_day_on_or_before_a_day(
+    day: date, starts: date
+) -> None:
+    # Given / When / Then - across a month and a year boundary
+    assert billing_month_start(day, 15) == starts
+
+
+def test_a_billing_month_starts_on_a_short_months_last_day_until_it_reaches_it() -> (
+    None
+):
+    # Given / When / Then - billed from the 30th: 1 March is still in the month
+    # that began on 28 February, and 30 March starts the next
+    assert billing_month_start(date(2026, 3, 1), 30) == date(2026, 2, 28)
+    assert billing_month_start(date(2026, 3, 29), 30) == date(2026, 2, 28)
+    assert billing_month_start(date(2026, 3, 30), 30) == date(2026, 3, 30)
+
+
+@pytest.mark.parametrize("billing_day", [0, 32])
+def test_a_billing_day_is_a_day_of_a_month(billing_day: int) -> None:
+    # Given / When / Then
+    with pytest.raises(ValueError, match="billing day"):
+        capped_plan(ExportCap.MONTHLY, billing_day=billing_day)
 
 
 # Import free up to an allowance (HEA-264)

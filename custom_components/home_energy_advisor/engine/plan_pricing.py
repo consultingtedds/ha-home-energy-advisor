@@ -46,12 +46,14 @@ many plans cap it (HEA-258). The cap is on the energy
 alone: daily charges are payable however much is exported. Whatever the cap
 does not pay is lost, or, on a plan that carries it forward, offsets the next
 month's energy, and whatever is still carried at the end of the period is said
-rather than credited. Months are calendar months in local time, part-months
-included, because a period picked on a dashboard need not be a billing period.
+rather than credited. A month runs from the plan's billing day, the 1st unless it
+says otherwise (HEA-331), in local time, part-months included, because a period
+picked on a dashboard need not be a billing period.
 """
 
 from __future__ import annotations
 
+from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -62,6 +64,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
 _HOURS_IN_A_DAY = 24
+_LONGEST_MONTH = 31
 
 
 class Day(StrEnum):
@@ -228,7 +231,8 @@ class Plan:
     adjusted by `import_adjustment` and `export_adjustment` (HEA-273).
     `export_allowance` is how many kWh a day its export price pays on, with
     `export_price_after` paid on the rest (ADR-0039). `export_cap` is whether
-    what export earns a month is capped at the month's energy cost (HEA-258).
+    what export earns a month is capped at the month's energy cost (HEA-258),
+    each month running from `billing_day` (HEA-331).
     """
 
     name: str
@@ -242,6 +246,13 @@ class Plan:
     import_adjustment: MarketAdjustment = field(default_factory=MarketAdjustment)
     export_adjustment: MarketAdjustment = field(default_factory=MarketAdjustment)
     export_cap: ExportCap = ExportCap.NONE
+    billing_day: int = 1
+
+    def __post_init__(self) -> None:
+        """Refuse a billing day that is not a day of a month."""
+        if not 1 <= self.billing_day <= _LONGEST_MONTH:
+            msg = f"A billing day is between 1 and 31, not {self.billing_day}"
+            raise ValueError(msg)
 
     @property
     def prices_holidays(self) -> bool:
@@ -376,13 +387,15 @@ def price_plan(
     if plan.gaps():
         msg = f"Plan {plan.name!r} does not cover every hour exactly once"
         raise ValueError(msg)
-    months: dict[tuple[int, int], _Month] = {}
+    months: dict[date, _Month] = {}
     allowances = _Allowances()
     # Counted apart from export's, since a price can carry both.
     import_allowances = _Allowances()
     lines = _Lines(plan)
     for recorded in intervals:
-        month = months.setdefault((recorded.start.year, recorded.start.month), _Month())
+        month = months.setdefault(
+            billing_month_start(recorded.start.date(), plan.billing_day), _Month()
+        )
         band = (
             None
             if plan.import_per_interval
@@ -453,6 +466,25 @@ def _capped(plan: Plan, months: list[_Month], days: Decimal, lines: _Lines) -> P
         cheapest_import=lines.cheapest_import(),
         dearest_import=lines.dearest_import(),
     )
+
+
+def billing_month_start(day: date, billing_day: int) -> date:
+    """The first day of the billing month `day` falls in, billed from `billing_day`.
+
+    A month too short to have the billing day starts its billing month on its
+    last day, as a bill dated the 31st falls at the end of February.
+    """
+    start = _billing_day_of(day.year, day.month, billing_day)
+    if start <= day:
+        return start
+    if day.month == 1:
+        return _billing_day_of(day.year - 1, 12, billing_day)
+    return _billing_day_of(day.year, day.month - 1, billing_day)
+
+
+def _billing_day_of(year: int, month: int, billing_day: int) -> date:
+    """The billing day in that month, or its last day if it has fewer days."""
+    return date(year, month, min(billing_day, monthrange(year, month)[1]))
 
 
 def days_covered(start: datetime, end: datetime) -> Decimal:

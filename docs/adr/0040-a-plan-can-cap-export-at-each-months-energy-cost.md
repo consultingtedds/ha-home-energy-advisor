@@ -68,3 +68,22 @@ cost, or capped with the excess carried to the next month.**
   of the energy, where a bill would cap the whole month.
 - Revisit if a household's bill runs mid-month, or a plan's credit expires or
   offsets the daily charges.
+
+## Amendment, 2026-12-01: a month runs from the plan's billing day
+
+From HEA-331. Point 1 and the rejected "a billing day per plan" no longer stand.
+The rest of the decision does.
+
+The cap is now also applied live, to a running total of what the current plan's
+export earns, so the Energy Dashboard credits only what the bill pays. A total
+the household reads month by month against its bills has to cap the months the
+bills cap, and a bill can run from any day: the reference home's did, until
+about a year ago.
+
+- **A plan has a billing day**, and each of its months runs from that day to the
+  day before it next month, in local time. A month too short to have the day
+  starts on its last day, so a plan billed on the 31st is billed on 28 February.
+- **The 1st until a household says otherwise.** No form asks for it yet, so every
+  plan is billed from the 1st and the comparison's figures do not change.
+- **The comparison caps by the same billing day** as the live total, so the two
+  agree month for month.
