@@ -15,6 +15,10 @@ the Energy Dashboard can carry it as a grid source of its own while adding next
 to nothing to the grid totals. Both build up hour by hour over each real day, a
 23- or 25-hour day charging exactly one day's charge, and carry on across a
 restart, catching up the hours missed, never starting again from zero.
+
+What export has been paid comes as a running money total, for the Energy
+Dashboard's export compensation: a plan capping export at each month's energy
+cost cannot be told by a price (HEA-331).
 """
 
 from __future__ import annotations
@@ -30,17 +34,26 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfEnergy
-from homeassistant.core import Event, EventStateChangedData, callback
+from homeassistant.core import Event, EventStateChangedData, State, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
 )
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .current_plan import plan_on
+from .const import CONF_GRID_EXPORT_ENTITY, CONF_GRID_IMPORT_ENTITY, DOMAIN
+from .current_plan import period_on, plan_on
+from .engine.energy_source import (
+    CumulativeEnergySource,
+    EnergyUnit,
+    Reading,
+    energy_unit,
+)
+from .engine.export_compensation import CompensatedPlan, ExportCompensation
 from .engine.plan_schedule import export_price_at, follows_the_clock, import_price_at
+from .house_inputs import grid_meters
 from .plan_comparison import async_holidays, price_per_kwh
 
 if TYPE_CHECKING:
@@ -56,7 +69,14 @@ IMPORT_PRICE = "import_price"
 EXPORT_PRICE = "export_price"
 DAILY_CHARGE_COST = "daily_charge_cost"
 DAILY_CHARGE_METER = "daily_charge_meter"
-_KEYS = (IMPORT_PRICE, EXPORT_PRICE, DAILY_CHARGE_COST, DAILY_CHARGE_METER)
+EXPORT_COMPENSATION = "export_compensation"
+_KEYS = (
+    IMPORT_PRICE,
+    EXPORT_PRICE,
+    DAILY_CHARGE_COST,
+    DAILY_CHARGE_METER,
+    EXPORT_COMPENSATION,
+)
 # What the meter rises a day: next to nothing in the grid totals.
 _METER_KWH_A_DAY = Decimal("0.001")
 _ACCRUED_UNTIL = "accrued_until"
@@ -80,6 +100,7 @@ def price_sensors(
         CurrentPlanPrice(entry, EXPORT_PRICE, currency, device_info),
         DailyChargeCost(entry, currency, device_info),
         DailyChargeMeter(entry, device_info),
+        ExportCompensationTotal(entry, currency, device_info),
     ]
 
 
@@ -393,3 +414,168 @@ class DailyChargeMeter(_DailyAccrual):
 
     def _per_day(self, day: date) -> Decimal | None:  # noqa: ARG002 - every day alike
         return _METER_KWH_A_DAY
+
+
+class ExportCompensationTotal(SensorEntity, RestoreEntity):
+    """What the plan the household is on has paid for export, in money (HEA-331).
+
+    For the Energy Dashboard's export side, as the entity tracking the total
+    compensation. Each move of the household's grid meters is priced at the
+    current plan's import or export price sensor and added to the billing month,
+    which pays export only as the plan's cap allows. A plan without a cap pays
+    every kWh, so a switch never means pointing the Energy Dashboard elsewhere.
+
+    Recorded as a total that can go down: an hour the market pays to import
+    lowers the month's cap, and a household losing money is shown it.
+
+    The total, the month in progress and where each meter stood are restored
+    after a restart, so what the meters moved while it was down is counted in
+    one step, at the price in force when it is back. A meter's move that arrives
+    before its price waits for it; one before any plan began is paid by none.
+    """
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_suggested_display_precision = 2
+
+    def __init__(
+        self, entry: ConfigEntry, currency: str, device_info: DeviceInfo
+    ) -> None:
+        """The current plan's export compensation."""
+        self._entry = entry
+        self._attr_translation_key = f"current_plan_{EXPORT_COMPENSATION}"
+        self._attr_unique_id = price_sensor_unique_id(entry, EXPORT_COMPENSATION)
+        self._attr_native_unit_of_measurement = currency
+        self._attr_device_info = device_info
+        self._compensation = ExportCompensation()
+        self._meters: dict[str, CumulativeEnergySource] = {}
+        # Which price each meter's moves are paid at, by the price's key.
+        self._kind: dict[str, str] = {}
+        # kWh a meter moved by, waiting for its price, by the price's key.
+        self._waiting = {IMPORT_PRICE: Decimal(0), EXPORT_PRICE: Decimal(0)}
+
+    async def async_added_to_hass(self) -> None:
+        """Carry on from what was restored, then follow the meters and prices."""
+        imported = grid_meters(self._entry, CONF_GRID_IMPORT_ENTITY)
+        exported = grid_meters(self._entry, CONF_GRID_EXPORT_ENTITY)
+        self._kind = dict.fromkeys(imported, IMPORT_PRICE) | dict.fromkeys(
+            exported, EXPORT_PRICE
+        )
+        self._meters = {meter: CumulativeEnergySource() for meter in self._kind}
+        if (last := await self.async_get_last_extra_data()) is not None:
+            self._restore(last.as_dict())
+        registry = er.async_get(self.hass)
+        prices = [
+            entity_id
+            for key in (IMPORT_PRICE, EXPORT_PRICE)
+            if (
+                entity_id := registry.async_get_entity_id(
+                    "sensor", DOMAIN, price_sensor_unique_id(self._entry, key)
+                )
+            )
+        ]
+        self.async_on_remove(
+            async_track_state_change_event(
+                self.hass, [*self._meters, *prices], self._changed
+            )
+        )
+        for meter in self._meters:
+            self._observe(meter, self.hass.states.get(meter))
+        self._publish()
+
+    def _restore(self, data: dict[str, Any]) -> None:
+        try:
+            self._compensation.restore(data["compensation"])
+            for meter, state in data["meters"].items():
+                if meter in self._meters:
+                    self._meters[meter].restore(state)
+        except KeyError, TypeError, ValueError, InvalidOperation:
+            self._compensation = ExportCompensation()
+
+    @callback
+    def _changed(self, event: Event[EventStateChangedData]) -> None:
+        entity_id = event.data["entity_id"]
+        if entity_id in self._meters:
+            self._observe(entity_id, event.data["new_state"])
+        self._publish()
+
+    @callback
+    def _observe(self, meter: str, state: State | None) -> None:
+        if state is None:
+            return
+        try:
+            value = (
+                None
+                if state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE)
+                else Decimal(state.state)
+            )
+        except InvalidOperation:
+            value = None
+        unit = state.attributes.get("unit_of_measurement")
+        delta = self._meters[meter].observe(
+            Reading(
+                at=state.last_reported,
+                value=value,
+                unit=energy_unit(unit) if isinstance(unit, str) else EnergyUnit.UNKNOWN,
+            )
+        )
+        if delta is not None:
+            self._waiting[self._kind[meter]] += delta.kwh
+
+    @callback
+    def _publish(self) -> None:
+        """Pay what is waiting where its price is known, and say the total."""
+        today = dt_util.now().date()
+        plan = self._plan_on(today)
+        for key, kwh in self._waiting.items():
+            if not kwh:
+                continue
+            if plan is None:
+                self._waiting[key] = Decimal(0)
+                continue
+            if (price := self._price(key)) is None:
+                continue
+            money = kwh * price
+            if key == IMPORT_PRICE:
+                self._compensation.add(plan, today, energy=money)
+            else:
+                self._compensation.add(plan, today, earned=money)
+            self._waiting[key] = Decimal(0)
+        self._attr_native_value = float(self._compensation.total)
+        self.async_write_ha_state()
+
+    def _plan_on(self, day: date) -> CompensatedPlan | None:
+        period = period_on(self._entry, day)
+        tariff = plan_on(self._entry, day)
+        if period is None or tariff is None:
+            return None
+        return CompensatedPlan(
+            period[0], period[1], tariff.plan.export_cap, tariff.plan.billing_day
+        )
+
+    def _price(self, key: str) -> Decimal | None:
+        entity_id = er.async_get(self.hass).async_get_entity_id(
+            "sensor", DOMAIN, price_sensor_unique_id(self._entry, key)
+        )
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            return None
+        try:
+            return Decimal(state.state)
+        except InvalidOperation:
+            return None
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """The month in progress and where each meter stood, for a restart."""
+        return RestoredExtraData(
+            {
+                "compensation": self._compensation.persisted_state(),
+                "meters": {
+                    meter: source.persisted_state()
+                    for meter, source in self._meters.items()
+                },
+            }
+        )

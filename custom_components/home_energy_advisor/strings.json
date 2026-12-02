@@ -548,6 +548,9 @@
       },
       "current_plan_daily_charge_meter": {
         "name": "Daily charge meter"
+      },
+      "current_plan_export_compensation": {
+        "name": "Export compensation"
       }
     }
   },

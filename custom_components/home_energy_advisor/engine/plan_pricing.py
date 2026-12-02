@@ -438,23 +438,15 @@ def _capped(plan: Plan, months: list[_Month], days: Decimal, lines: _Lines) -> P
     With the lines it is made of, which no cap changes: they say what each price
     charged and earned, and the cap only what of the earnings was paid.
 
-    A month's cap is its energy cost, never below nothing: a month the market
-    paid the household to import has no energy cost for export to offset.
     """
     paid = Decimal(0)
     unpaid = Decimal(0)
     carried = Decimal(0)
     for month in months:
-        if plan.export_cap is ExportCap.NONE:
-            paid += month.earned
-            continue
-        earned = month.earned + carried
-        within = min(earned, max(month.energy, Decimal(0)))
-        paid += within
-        if plan.export_cap is ExportCap.CARRIED:
-            carried = earned - within
-        else:
-            unpaid += earned - within
+        capped = cap_month(plan.export_cap, month.earned, month.energy, carried)
+        paid += capped.paid
+        unpaid += capped.unpaid
+        carried = capped.carried
     return PlanCost(
         energy=sum((month.energy for month in months), Decimal(0)),
         export_credit=paid,
@@ -466,6 +458,34 @@ def _capped(plan: Plan, months: list[_Month], days: Decimal, lines: _Lines) -> P
         cheapest_import=lines.cheapest_import(),
         dearest_import=lines.dearest_import(),
     )
+
+
+@dataclass(frozen=True)
+class CappedMonth:
+    """What a month's export was paid, what its cap lost, and what it carried on."""
+
+    paid: Decimal
+    unpaid: Decimal
+    carried: Decimal
+
+
+def cap_month(
+    cap: ExportCap, earned: Decimal, energy: Decimal, carried: Decimal
+) -> CappedMonth:
+    """A month's export credit as `cap` pays it, against the month's energy cost.
+
+    `carried` is what the months before carried into it. The cap is the energy
+    cost, never below nothing: a month the market paid the household to import
+    has no energy cost for export to offset. The comparison and the live total
+    both pay a month this way, so the two agree (HEA-331).
+    """
+    owed = earned + carried
+    if cap is ExportCap.NONE:
+        return CappedMonth(paid=owed, unpaid=Decimal(0), carried=Decimal(0))
+    paid = min(owed, max(energy, Decimal(0)))
+    if cap is ExportCap.CARRIED:
+        return CappedMonth(paid=paid, unpaid=Decimal(0), carried=owed - paid)
+    return CappedMonth(paid=paid, unpaid=owed - paid, carried=Decimal(0))
 
 
 def billing_month_start(day: date, billing_day: int) -> date:

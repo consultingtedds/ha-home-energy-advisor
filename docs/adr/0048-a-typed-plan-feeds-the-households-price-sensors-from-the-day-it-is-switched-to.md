@@ -150,3 +150,29 @@ of a household that never uses these sensors.
   integration's sensors.
 - **Built first,** before the sensors, as it is useful to every household and
   everything else in this decision reads it.
+
+## Amendment, 2026-12-02: a fifth sensor, what export has been paid
+
+From HEA-331. The decision above stands; point 1's set gains one sensor.
+
+A plan capping export at each month's energy cost (ADR-0040) cannot be told to
+the Energy Dashboard by the export price: whether a kWh is paid depends on what
+the rest of the month imports. So the Energy Dashboard credited export the bill
+would not pay.
+
+- **Export compensation** (money, a total): what the plan in force has paid for
+  export, for the Energy Dashboard's "entity tracking the total compensation".
+  Each move of the household's grid meters is priced at the import or export
+  price sensor above and added to the billing month, which pays export as the
+  plan's cap allows, by the rule the comparison caps a month by.
+- **For every plan**, capped or not, so a switch never means pointing the Energy
+  Dashboard elsewhere, as point 1 keeps one set of sensors for the same reason.
+- **A switch starts a new billing month** on the day of the switch, and nothing
+  carried on the old plan passes to the new one.
+- **It can go down.** An hour the market pays to import lowers the month's cap,
+  and one it charges to export lowers the credit. A household losing money is
+  shown it, rather than the fall being held back and paid off later.
+- **It carries on across a restart**, with the month in progress and where each
+  meter stood, so what the meters moved meanwhile is counted in one step at the
+  price in force when it is back.
+- The export price sensor is unchanged: a battery planner reads it (HEA-327).

@@ -265,6 +265,16 @@ def plan_id_on(entry: ConfigEntry, day: date) -> str | None:
     The last period started by then; the one before any other counts as started
     from always. None before the first dated period with none before it.
     """
+    period = period_on(entry, day)
+    return period[0] if period else None
+
+
+def period_on(entry: ConfigEntry, day: date) -> tuple[str, date | None] | None:
+    """The plan of the period the household is in on `day`, and the day it began.
+
+    The day is None for the period going back to always. None before the first
+    dated period with none before it.
+    """
     current = current_plan_of(entry)
     if current is None:
         return None
@@ -274,7 +284,11 @@ def plan_id_on(entry: ConfigEntry, day: date) -> str | None:
         if CONF_PERIOD_FROM not in period
         or date.fromisoformat(period[CONF_PERIOD_FROM]) <= day
     ]
-    return str(started[-1][CONF_PERIOD_PLAN]) if started else None
+    if not started:
+        return None
+    since = started[-1].get(CONF_PERIOD_FROM)
+    plan = str(started[-1][CONF_PERIOD_PLAN])
+    return plan, date.fromisoformat(since) if since else None
 
 
 def plan_on(entry: ConfigEntry, day: date) -> TariffPlan | None:

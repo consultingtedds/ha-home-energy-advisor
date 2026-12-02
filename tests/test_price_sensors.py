@@ -24,6 +24,7 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
     mock_restore_cache,
+    mock_restore_cache_with_extra_data,
 )
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
@@ -37,10 +38,14 @@ from custom_components.home_energy_advisor.const import (
     CONF_BAND_START,
     CONF_BANDS,
     CONF_CURRENCY,
+    CONF_FIXED_PRICE,
+    CONF_GRID_EXPORT_ENTITY,
+    CONF_GRID_IMPORT_ENTITY,
     CONF_PERIOD_FROM,
     CONF_PERIOD_PLAN,
     CONF_PLAN_DAILY_CHARGE,
     CONF_PLAN_EXPORT_ALLOWANCE,
+    CONF_PLAN_EXPORT_CAP,
     CONF_PLAN_EXPORT_PRICE,
     CONF_PLAN_EXPORT_PRICE_AFTER,
     CONF_PLAN_FOLLOWS,
@@ -50,6 +55,7 @@ from custom_components.home_energy_advisor.const import (
     CONF_PLAN_PERIODS,
     CONF_PLAN_PROVIDES_PRICES,
     DOMAIN,
+    SUBENTRY_TYPE_GRID,
     SUBENTRY_TYPE_PLAN,
 )
 
@@ -625,6 +631,7 @@ async def test_unticking_removes_the_price_sensors(
     # Then - gone, not left behind unavailable
     assert _entity(hass, entry, "import_price") is None
     assert _entity(hass, entry, "export_price") is None
+    assert _entity(hass, entry, "export_compensation") is None
 
 
 async def test_the_prices_are_recorded_as_a_price_per_kwh_in_the_currency(
@@ -777,3 +784,170 @@ async def test_the_daily_charge_cost_is_money_that_only_rises(
     assert state.attributes["state_class"] == "total"
     assert state.attributes["device_class"] == "monetary"
     assert "last_reset" not in state.attributes
+
+
+# What export has been paid, for the Energy Dashboard's compensation (HEA-331)
+
+_IMPORTED = "sensor.grid_import"
+_EXPORTED = "sensor.grid_export"
+_MONTHLY_CAP = {**_FLAT, CONF_NAME: "Flat, capped", CONF_PLAN_EXPORT_CAP: "monthly"}
+
+
+def _metered(entry: MockConfigEntry) -> MockConfigEntry:
+    """The same house with a grid meter, importing and exporting."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        version=entry.version,
+        data=dict(entry.data),
+        subentries_data=[
+            *(
+                ConfigSubentryDataWithId(
+                    subentry_id=subentry_id,
+                    subentry_type=subentry.subentry_type,
+                    title=subentry.title,
+                    data=dict(subentry.data),
+                    unique_id=None,
+                )
+                for subentry_id, subentry in entry.subentries.items()
+            ),
+            ConfigSubentryDataWithId(
+                subentry_id="grid",
+                subentry_type=SUBENTRY_TYPE_GRID,
+                title="Grid",
+                data={
+                    CONF_NAME: "Grid",
+                    CONF_GRID_IMPORT_ENTITY: _IMPORTED,
+                    CONF_GRID_EXPORT_ENTITY: _EXPORTED,
+                    CONF_FIXED_PRICE: 0.18,
+                },
+                unique_id=None,
+            ),
+        ],
+    )
+
+
+def _meters(hass: HomeAssistant, imported: str, exported: str) -> None:
+    for entity_id, value in ((_IMPORTED, imported), (_EXPORTED, exported)):
+        hass.states.async_set(
+            entity_id,
+            value,
+            {"unit_of_measurement": "kWh", "state_class": "total_increasing"},
+        )
+
+
+def _meters_before_set_up(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Import at 100 and export at 50, read at the moment the house is set up."""
+    freezer.move_to(THURSDAY_MORNING)
+    _meters(hass, "100", "50")
+
+
+async def _metered_at(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    moment: datetime,
+    imported: str,
+    exported: str,
+) -> None:
+    await _at(hass, freezer, moment)
+    _meters(hass, imported, exported)
+    await hass.async_block_till_done()
+
+
+async def test_export_compensation_is_money_that_can_go_down(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given
+    _meters_before_set_up(hass, freezer)
+    entry = _metered(_house(("flat", None), plans={"flat": _FLAT}))
+
+    # When
+    await _set_up(hass, freezer, entry)
+
+    # Then - a running total in the currency, as the Energy Dashboard takes a
+    # compensation, recorded as a total so a fall is never read as a reset
+    state = hass.states.get(str(_entity(hass, entry, "export_compensation")))
+    assert state is not None
+    assert float(state.state) == pytest.approx(0)
+    assert state.attributes["unit_of_measurement"] == "EUR"
+    assert state.attributes["state_class"] == "total"
+    assert state.attributes["device_class"] == "monetary"
+
+
+async def test_a_plan_without_a_cap_pays_each_kwh_exported_at_its_price(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - on Flat, paying 0.05 a kWh exported, with no cap
+    _meters_before_set_up(hass, freezer)
+    entry = _metered(_house(("flat", None), plans={"flat": _FLAT}))
+    await _set_up(hass, freezer, entry)
+
+    # When - 10 kWh exported
+    await _metered_at(hass, freezer, THURSDAY_MORNING + timedelta(hours=2), "100", "60")
+
+    # Then
+    assert _number(hass, entry, "export_compensation") == pytest.approx(0.5)
+
+
+async def test_a_monthly_cap_pays_export_as_far_as_the_months_import_cost(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - Flat capped each month: import at 0.18, export at 0.05
+    _meters_before_set_up(hass, freezer)
+    entry = _metered(_house(("capped", None), plans={"capped": _MONTHLY_CAP}))
+    await _set_up(hass, freezer, entry)
+
+    # When - 10 kWh exported (0.50), then 2 kWh imported (0.36)
+    await _metered_at(hass, freezer, THURSDAY_MORNING + timedelta(hours=2), "100", "60")
+    exported_only = _number(hass, entry, "export_compensation")
+    await _metered_at(hass, freezer, THURSDAY_MORNING + timedelta(hours=4), "102", "60")
+
+    # Then - nothing paid until there was energy to offset, then that energy
+    assert exported_only == pytest.approx(0)
+    assert _number(hass, entry, "export_compensation") == pytest.approx(0.36)
+
+
+async def test_nothing_is_paid_before_the_first_plan_begins(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - Flat only from tomorrow
+    _meters_before_set_up(hass, freezer)
+    entry = _metered(_house(("flat", "2026-11-20"), plans={"flat": _FLAT}))
+    await _set_up(hass, freezer, entry)
+
+    # When - 10 kWh exported today
+    await _metered_at(hass, freezer, THURSDAY_MORNING + timedelta(hours=2), "100", "60")
+
+    # Then - no plan paid for it
+    assert _number(hass, entry, "export_compensation") == pytest.approx(0)
+
+
+async def test_a_restart_carries_the_total_on_and_counts_what_was_missed(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - 0.50 paid by the restart, the export meter then at 60
+    _meters_before_set_up(hass, freezer)
+    entry = _metered(_house(("flat", None), plans={"flat": _FLAT}))
+    await _set_up(hass, freezer, entry)
+    await _metered_at(hass, freezer, THURSDAY_MORNING + timedelta(hours=2), "100", "60")
+    entity_id = str(_entity(hass, entry, "export_compensation"))
+    stored = await _stored_extra_data(hass, entity_id)
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # When - back up with the meter at 64, 4 kWh exported while it was down
+    mock_restore_cache_with_extra_data(hass, [(State(entity_id, "0.5"), stored)])
+    await _metered_at(hass, freezer, THURSDAY_MORNING + timedelta(hours=3), "100", "64")
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Then - never back to zero, and the 4 kWh paid at 0.05
+    assert _number(hass, entry, "export_compensation") == pytest.approx(0.7)
+
+
+async def _stored_extra_data(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
+    """What the entity would hand Home Assistant to keep across a restart."""
+    entity = hass.data["entity_components"]["sensor"].get_entity(entity_id)
+    assert entity is not None
+    extra = entity.extra_restore_state_data
+    assert extra is not None
+    return dict(extra.as_dict())
