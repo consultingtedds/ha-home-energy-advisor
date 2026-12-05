@@ -678,6 +678,25 @@ async def test_the_daily_charge_builds_up_hour_by_hour(
     assert state.attributes["daily_charge"] == pytest.approx(0.9)
 
 
+async def test_a_daily_charge_below_zero_takes_the_cost_down_by_the_hour(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - a plan whose energy-tax credit outweighs its standing charge, at
+    # -0.62 a day, provided from 10:00 (issue 73)
+    credited = {**_FLAT, CONF_PLAN_DAILY_CHARGE: -0.62}
+    entry = _house(("credited", None), plans={"credited": credited})
+    await _set_up(hass, freezer, entry)
+
+    # When - midnight
+    await _at(hass, freezer, datetime(2026, 11, 20, 0, tzinfo=MADRID))
+
+    # Then - 14 hours credited, so the Energy Dashboard shows the credit
+    assert _number(hass, entry, "daily_charge_cost") == pytest.approx(-0.62 * 14 / 24)
+    state = hass.states.get(str(_entity(hass, entry, "daily_charge_cost")))
+    assert state is not None
+    assert state.attributes["daily_charge"] == pytest.approx(-0.62)
+
+
 async def test_a_switch_charges_each_plan_for_its_own_day_exactly(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

@@ -560,10 +560,11 @@ class PlanSubentryFlowHandler(PlansBeenOnSteps, ConfigSubentryFlow):
         return vol.Schema(
             {
                 vol.Required(CONF_NAME): selector.TextSelector(),
+                # Any sign: an energy-tax credit can outweigh the standing
+                # charge, so the plan pays the household by the day (issue 73).
                 vol.Required(CONF_PLAN_DAILY_CHARGE, default=0): (
                     selector.NumberSelector(
                         selector.NumberSelectorConfig(
-                            min=0,
                             step="any",
                             mode=selector.NumberSelectorMode.BOX,
                             unit_of_measurement=self._per_day(labels),

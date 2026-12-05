@@ -329,6 +329,23 @@ def test_a_week_is_seven_days_of_charges() -> None:
     assert cost.daily_charges == Decimal("3.15")
 
 
+def test_a_daily_charge_below_zero_is_a_credit_on_the_bill() -> None:
+    # Given - an energy-tax credit larger than the standing charge, so the plan
+    # pays the household by the day (issue 73)
+    credited = Plan(
+        name="Credited",
+        bands=FLAT.bands,
+        daily_charge=Decimal("-0.62"),
+    )
+
+    # When - a week with nothing used
+    cost = price_plan(credited, [], days=Decimal(7), holidays=frozenset())
+
+    # Then - the week's credit takes the bill below zero
+    assert cost.daily_charges == Decimal("-4.34")
+    assert cost.total == Decimal("-4.34")
+
+
 # A plan is a schedule that covers every hour once
 
 

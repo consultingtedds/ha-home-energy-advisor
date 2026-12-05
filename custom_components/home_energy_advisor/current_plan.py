@@ -141,9 +141,10 @@ def rules_schema(per_day: str, sources: list[selector.SelectOptionDict]) -> vol.
     )
     return vol.Schema(
         {
+            # Any sign: an energy-tax credit can outweigh the standing charge,
+            # so the plan pays the household by the day (issue 73).
             vol.Optional(CONF_PLAN_DAILY_CHARGE): selector.NumberSelector(
                 selector.NumberSelectorConfig(
-                    min=0,
                     step="any",
                     mode=selector.NumberSelectorMode.BOX,
                     unit_of_measurement=per_day,

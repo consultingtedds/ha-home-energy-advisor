@@ -848,6 +848,29 @@ async def test_answering_the_repair_gives_the_current_plan_its_daily_charge(
     assert _repair(hass) is None
 
 
+async def test_the_repair_takes_a_daily_charge_below_zero(
+    hass: HomeAssistant,
+) -> None:
+    # Given - a plan whose energy-tax credit outweighs its standing charge
+    # (issue 73)
+    entry = _entry(hass, _OFFER, version=8)
+    await _set_up(hass, entry)
+    form = await _open_repair(hass)
+
+    # When
+    done = await _answer_repair(
+        hass,
+        form["flow_id"],
+        {CONF_PLAN_DAILY_CHARGE: -0.62, CONF_PLAN_EXPORT_CAP: ExportCap.NONE.value},
+    )
+
+    # Then - held as given, and the Repair gone
+    assert done["type"] == "create_entry"
+    (current,) = _following(entry)
+    assert current.data[CONF_PLAN_DAILY_CHARGE] == -0.62
+    assert _repair(hass) is None
+
+
 async def test_an_upgrade_is_told_its_marked_plan_now_duplicates_the_current_one(
     hass: HomeAssistant,
 ) -> None:

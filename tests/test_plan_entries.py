@@ -560,6 +560,24 @@ async def test_a_plan_is_edited_by_reconfiguring_it(hass: HomeAssistant) -> None
     assert plan.plan.bands == _CURRENT_PLAN.bands
 
 
+async def test_a_plan_s_daily_charge_can_be_below_zero(hass: HomeAssistant) -> None:
+    # Given - a plan whose energy-tax credit now outweighs its standing charge
+    # (issue 73)
+    entry = _house(hass, _CURRENT)
+    (plan_id,) = plans_of(entry)
+
+    # When
+    result = await _edit(hass, entry, plan_id)
+    result = await _answer(
+        hass, result, {**_details_of(_CURRENT), CONF_PLAN_DAILY_CHARGE: -0.62}
+    )
+    result = await _answer(hass, result, _review(result, "save"))
+
+    # Then - kept as a credit
+    assert result["reason"] == "reconfigure_successful"
+    assert plans_of(entry)[plan_id].plan.daily_charge == Decimal("-0.62")
+
+
 async def test_a_renewal_is_its_prices_changed_in_the_list(hass: HomeAssistant) -> None:
     # Given - the current plan, about to be renewed at a new peak price
     entry = _house(hass, _CURRENT)
