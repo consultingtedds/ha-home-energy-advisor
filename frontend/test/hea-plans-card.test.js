@@ -208,6 +208,20 @@ describe("the comparison", () => {
     expect(tone(card, "daily:night")).toBe("loss");
   });
 
+  it("shows a daily charge below zero as the credit it is, in green", async () => {
+    // Given - an energy-tax credit that outweighs the standing charge (issue 73)
+    const credited = { ...NIGHT, daily_charges: -18.6 };
+
+    // When
+    const card = mountCard(TAG, aHome({ ...COMPARED, plans: [FLAT, credited] }));
+    await settled(expect, card);
+
+    // Then - in the household's favour, so green, and signed as a bill signs a
+    // credit (HEA-314)
+    expect(figure(card, "daily:night")).toBe("-€18.60");
+    expect(tone(card, "daily:night")).toBe("gain");
+  });
+
   it("leaves a figure of nothing plain, in nobody's favour", async () => {
     // Given - a plan that pays nothing for export
     const unpaid = { ...NIGHT, export_credit: 0 };
@@ -1291,6 +1305,23 @@ describe("each plan's bill (HEA-300)", () => {
 
     // Then
     expect(billRows(card, "bill")[1][2]).toBe("1 day");
+  });
+
+  it("colours a daily charge below zero green on the bill", async () => {
+    // Given - 30 days at a credit of 0.62 a day (issue 73)
+    const credited = {
+      ...BILL,
+      breakdown: { ...BILL.breakdown, daily: { rate: -0.62, days: 30, amount: -18.6 } },
+    };
+    const card = await mounted({ ...COMPARED, plans: [FLAT, credited] });
+
+    // When
+    open(card, "bill");
+
+    // Then - a credit on the bill, as export is
+    const daily = bill(card, "bill").querySelector("[data-figure='bill-daily']");
+    expect(daily.textContent).toBe("-€18.60");
+    expect(daily.classList.contains("gain")).toBe(true);
   });
 
   it("stays open when the period's figures are fetched again", async () => {

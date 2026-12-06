@@ -700,7 +700,7 @@ class HeaPlansCard extends HeaCard {
           days: days.format(charge.days),
         }),
         amount: charge.amount,
-        side: "loss",
+        side: chargeSide(charge.amount),
         key,
       });
     const lines = [
@@ -929,7 +929,7 @@ class HeaPlansCard extends HeaCard {
       const text = plan.demand_charge_missing ? this._labels.plans_demand_missing : "";
       return `<td${classAttribute(classes)} data-figure="${key}:${plan.id}">${text}</td>`;
     }
-    const side = group === "earn" ? "gain" : "loss";
+    const side = group === "earn" ? "gain" : chargeSide(plan[figure]);
     if (key !== "energy" || !plan.breakdown) {
       return moneyCell(`${key}:${plan.id}`, plan[figure], locale, { classes, side });
     }
@@ -958,6 +958,13 @@ class HeaPlansCard extends HeaCard {
 }
 
 const hint = (note) => `<div class="hint">${note}</div>`;
+
+/**
+ * Whose favour a charge is in. A charge below zero is a credit, as a daily
+ * charge is where an energy-tax credit outweighs the standing charge, so it is
+ * green like the export income (issue 73, HEA-333).
+ */
+const chargeSide = (amount) => (amount < 0 ? "gain" : "loss");
 
 /** Today as a local day, "2026-11-25", in the household's zone. */
 const today = (locale) =>
