@@ -676,6 +676,168 @@ async def async_compare_plans(
     hass: HomeAssistant, entry: ConfigEntry, start: datetime, end: datetime
 ) -> dict[str, Any]:
     """Every plan's cost over the period, beside what the meters recorded."""
+    priced = await _priced(hass, entry, start, end)
+    basis, paid, history = priced.basis, priced.paid, priced.history
+    plans = []
+    # What each row says beyond its prices: when the household was on a typed
+    # plan, and the current plan's own flags.
+    said: dict[str, dict[str, Any]] = {
+        plan_id: {"been_on": periods}
+        for plan_id, periods in (_been_on(paid.periods) if paid else {}).items()
+    } | ({paid.plan_id: priced.flags} if paid else {})
+    for plan_id, tariff in priced.tariffs.items():
+        is_paid = paid is not None and plan_id == paid.plan_id
+        named = {
+            "id": plan_id,
+            "name": tariff.plan.name,
+            "current": tariff.current,
+            "rates": _rates(tariff),
+            **said.get(plan_id, {}),
+        }
+        if is_paid and priced.lacking:
+            plans.append(
+                {**named, "no_price": True, "no_price_entities": priced.lacking}
+            )
+            continue
+        followed = (
+            sorted(paid.entities - priced.stand_in)
+            if paid is not None and is_paid
+            else [e for e in (tariff.import_entity, tariff.export_entity) if e]
+        )
+        row = await _plan_row(basis, tariff, named, followed, bands_from=history)
+        plans.append(row)
+    installation = await _installation(basis, entry, priced.everything, plans)
+    intervals = basis.intervals
+    return {
+        **({"installation": installation} if installation else {}),
+        "hours": len(intervals),
+        "archived": len(priced.archived),
+        "days": float(basis.days),
+        "imported_kwh": _number(sum((i.imported_kwh for i in intervals), Decimal(0))),
+        "exported_kwh": _number(sum((i.exported_kwh for i in intervals), Decimal(0))),
+        "five_minute_from": _when(basis.recorded.five_minute_from),
+        "left_out": [
+            {
+                "from": _when(stretch.start),
+                "to": _when(stretch.end),
+                "source": stretch.source,
+                **({} if stretch.kwh is None else {"kwh": _number(stretch.kwh)}),
+            }
+            for stretch in priced.left_out
+        ],
+        "plans": plans,
+    }
+
+
+@dataclass(frozen=True)
+class CurrentPlanCharges:
+    """What the current plan charged over a period, as a bill is checked (ADR-0049).
+
+    Each interval kept, at the price it was charged, with the band the plan the
+    household was on that day gives it by the clock, whatever the price: `None`
+    where no plan with bands covers the day. The daily charges include any
+    demand charge, as a bill's fixed charges do; the export credit is after any
+    cap. `left_out` is each stretch with no data, merged.
+
+    Where the current plan cannot be priced there are no intervals:
+    `no_price` names the price sensors with nothing to price some hours at, and
+    is empty where something else left hours unpriced; `daily_charge_missing`
+    says the current plan has no daily charge to charge.
+    """
+
+    intervals: tuple[tuple[IntervalOfEnergy, Band | None], ...]
+    daily_charges: Decimal
+    export_credit: Decimal
+    days: Decimal
+    left_out: tuple[tuple[datetime, datetime], ...]
+    priced: bool = True
+    no_price: tuple[str, ...] = ()
+    daily_charge_missing: bool = False
+
+
+async def async_current_plan_charges(
+    hass: HomeAssistant, entry: ConfigEntry, start: datetime, end: datetime
+) -> CurrentPlanCharges | None:
+    """What the current plan charged over the period; `None` without one."""
+    priced = await _priced(hass, entry, start, end)
+    if priced.paid is None:
+        return None
+    basis = priced.basis
+    left_out = tuple(
+        (stretch.start, stretch.end) for stretch in _merged(priced.left_out)
+    )
+    if priced.lacking or priced.flags.get("daily_charge_missing"):
+        return CurrentPlanCharges(
+            (),
+            Decimal(0),
+            Decimal(0),
+            basis.days,
+            left_out,
+            priced=False,
+            no_price=tuple(priced.lacking),
+            daily_charge_missing=not priced.lacking,
+        )
+    unpriced = CurrentPlanCharges(
+        (), Decimal(0), Decimal(0), basis.days, left_out, priced=False
+    )
+    tariff = priced.tariffs[priced.paid.plan_id]
+    intervals = _at_market_prices(basis.recorded, basis.intervals, tariff, basis.prices)
+    try:
+        cost = price_plan(tariff.plan, intervals, days=basis.days, holidays=frozenset())
+    except ValueError:
+        # An interval with no price to carry: the engine refuses rather than
+        # guesses, and so does the check.
+        return unpriced
+    demand = (
+        await _daily_rate(hass, tariff.demand_entity, basis)
+        if tariff.demand_entity
+        else None
+    )
+    return CurrentPlanCharges(
+        intervals=tuple(
+            (interval, _band_by_clock(priced.history, interval))
+            for interval in intervals
+        ),
+        daily_charges=cost.daily_charges + (demand or Decimal(0)) * basis.days,
+        export_credit=cost.export_credit,
+        days=basis.days,
+        left_out=left_out,
+    )
+
+
+def _band_by_clock(history: _History | None, interval: IntervalOfEnergy) -> Band | None:
+    """The band the plan the household was on gives an interval by the clock."""
+    stand = history.stand_at(interval.start) if history else None
+    return stand.band_at(interval.start) if stand else None
+
+
+@dataclass(frozen=True)
+class _Priced:
+    """A period's recorded flows, with the current plan priced as Paid prices it.
+
+    `tariffs` are the plans compared, archived ones left out and the current
+    plan as priced included; `everything` every plan entered. `flags` and
+    `lacking` are the current plan's, and `history` the plans the household has
+    been on, which name its lines (HEA-330) and place an hour in a bill's
+    period (ADR-0049).
+    """
+
+    basis: _Basis
+    tariffs: dict[str, TariffPlan]
+    everything: Mapping[str, TariffPlan]
+    archived: set[str]
+    paid: _Paid | None
+    stand_in: set[str]
+    flags: dict[str, Any]
+    lacking: list[str]
+    history: _History | None
+    left_out: list[_Stretch]
+
+
+async def _priced(
+    hass: HomeAssistant, entry: ConfigEntry, start: datetime, end: datetime
+) -> _Priced:
+    """Every plan's basis for the period, with the current plan priced."""
     meters = grid_meters_of(entry).values()
     imports = {grid.imported for grid in meters}
     exports = {grid.exported for grid in meters if grid.exported}
@@ -731,52 +893,18 @@ async def async_compare_plans(
             basis, paid, everything, gaps, prices
         )
         tariffs = {**tariffs, paid.plan_id: current}
-    plans = []
-    # What each row says beyond its prices: when the household was on a typed
-    # plan, and the current plan's own flags.
-    said: dict[str, dict[str, Any]] = {
-        plan_id: {"been_on": periods}
-        for plan_id, periods in (_been_on(paid.periods) if paid else {}).items()
-    } | ({paid.plan_id: flags} if paid else {})
-    for plan_id, tariff in tariffs.items():
-        is_paid = paid is not None and plan_id == paid.plan_id
-        named = {
-            "id": plan_id,
-            "name": tariff.plan.name,
-            "current": tariff.current,
-            "rates": _rates(tariff),
-            **said.get(plan_id, {}),
-        }
-        if is_paid and lacking:
-            plans.append({**named, "no_price": True, "no_price_entities": lacking})
-            continue
-        followed = (
-            sorted(paid.entities - stand_in)
-            if paid is not None and is_paid
-            else [e for e in (tariff.import_entity, tariff.export_entity) if e]
-        )
-        row = await _plan_row(basis, tariff, named, followed, bands_from=history)
-        plans.append(row)
-    installation = await _installation(basis, entry, everything, plans)
-    return {
-        **({"installation": installation} if installation else {}),
-        "hours": len(intervals),
-        "archived": len(archived),
-        "days": float(days),
-        "imported_kwh": _number(sum((i.imported_kwh for i in intervals), Decimal(0))),
-        "exported_kwh": _number(sum((i.exported_kwh for i in intervals), Decimal(0))),
-        "five_minute_from": _when(recorded.five_minute_from),
-        "left_out": [
-            {
-                "from": _when(stretch.start),
-                "to": _when(stretch.end),
-                "source": stretch.source,
-                **({} if stretch.kwh is None else {"kwh": _number(stretch.kwh)}),
-            }
-            for stretch in left_out
-        ],
-        "plans": plans,
-    }
+    return _Priced(
+        basis,
+        tariffs,
+        everything,
+        archived,
+        paid,
+        stand_in,
+        flags,
+        lacking,
+        history,
+        left_out,
+    )
 
 
 async def _installation(

@@ -202,6 +202,29 @@ def test_the_daily_charges_are_compared_per_day_after_tax() -> None:
     assert check.daily.difference == pytest.approx(Decimal("-0.12"), abs=1e-9)
 
 
+def test_the_daily_charges_are_compared_over_the_days_that_were_charged() -> None:
+    # Given a set-up matching the bill whose data missed one of the bill's days,
+    # so it charged 29 days of the bill's 30
+    charged = _charged_as_billed(THREE_PERIODS)
+    short = Charged(
+        hours=charged.hours,
+        daily_charges=THREE_PERIODS.fixed * FACTOR / DAYS * 29,
+        export_kwh=Decimal(0),
+        export_credit=Decimal(0),
+        days=Decimal(29),
+    )
+
+    # When the bill is checked
+    check = check_bill(THREE_PERIODS, short)
+
+    # Then the daily charge agrees: each side's per day is over its own days, so
+    # a missing day is not read as a daily charge that is low
+    assert check.daily.verdict is Verdict.AGREES
+    assert check.daily.charged == pytest.approx(
+        THREE_PERIODS.fixed * FACTOR / DAYS, abs=1e-20
+    )
+
+
 def test_a_fixed_credit_below_zero_is_compared_like_any_fixed_charge() -> None:
     # Given a bill whose yearly energy-tax credit outweighs its fixed charges,
     # entered as fixed charges below zero, and a set-up charging the same

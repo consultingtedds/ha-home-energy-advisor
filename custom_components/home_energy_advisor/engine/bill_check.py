@@ -123,12 +123,17 @@ class ChargedHour:
 
 @dataclass(frozen=True)
 class Charged:
-    """What was charged for a bill's dates: its hours, daily charges and export."""
+    """What was charged for a bill's dates: its hours, daily charges and export.
+
+    `days` is how many of the bill's days were charged, where hours with no data
+    were left out; `None` where every day was.
+    """
 
     hours: tuple[ChargedHour, ...]
     daily_charges: Decimal
     export_kwh: Decimal
     export_credit: Decimal
+    days: Decimal | None = None
 
     @property
     def kwh(self) -> Decimal:
@@ -294,10 +299,11 @@ def _price(bill: Bill, charged: Charged) -> Comparison | None:
 
 
 def _daily(bill: Bill, charged: Charged) -> Comparison:
-    """The fixed charges per day, after tax."""
+    """The fixed charges per day, after tax, each side's over its own days."""
+    days = charged.days or bill.days
     return Comparison(
         bill.fixed * bill.tax_factor / bill.days,
-        charged.daily_charges / bill.days,
+        charged.daily_charges / days,
         PRICE_TOLERANCE,
     )
 

@@ -8,6 +8,7 @@ A new feature adds what each home should see here.
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -19,6 +20,10 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 )
 from tests.known_homes import CURRENT, KNOWN_HOMES, KnownHome, entry_of, record
 
+from custom_components.home_energy_advisor.bill_check import (
+    Unchecked,
+    async_check_bill,
+)
 from custom_components.home_energy_advisor.const import (
     CONF_PLAN_DAILY_CHARGE,
     CONF_PLAN_DEMAND_CHARGE_ENTITY,
@@ -26,8 +31,14 @@ from custom_components.home_energy_advisor.const import (
     CONF_PLAN_FOLLOWS,
     CONF_PLAN_PERIODS,
     CONF_PLAN_PROVIDES_PRICES,
+    CONF_PRICE_ENTITY,
     DOMAIN,
     SUBENTRY_TYPE_PLAN,
+)
+from custom_components.home_energy_advisor.engine.bill_check import (
+    Bill,
+    BillLine,
+    Verdict,
 )
 
 if TYPE_CHECKING:
@@ -210,6 +221,57 @@ async def test_it_clears_a_period_and_carries_on(
         "removed": {"energy_used": 0.0, "actual_cost": 0.0, "cost_savings": 0.0}
     }
     assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_it_checks_a_bill_for_its_recorded_day(
+    hass: HomeAssistant, home: KnownHome
+) -> None:
+    # Given - set up, and a bill for its recorded day giving one energy amount
+    # and the fixed charges, each before a 10% tax its prices include
+    entry = await _set_up(hass, home)
+    bill = _bill_for(home)
+
+    # When - the bill is checked (ADR-0049)
+    result = await async_check_bill(
+        hass, entry, home.day, home.day + timedelta(days=1), bill
+    )
+
+    # Then - a home whose prices cannot be read is told so, one that lost hours
+    # is told which, and any other agrees on its total and its daily charge
+    if home.current_lacks:
+        assert result.unchecked is Unchecked.NO_PRICE
+        assert list(result.no_price_entities) == home.current_lacks
+        assert result.check is None
+        return
+    assert result.unchecked is None
+    assert result.check is not None
+    assert bool(result.left_out) == home.left_out
+    if not home.left_out:
+        assert result.check.total.verdict is Verdict.AGREES
+    assert result.check.daily.verdict is Verdict.AGREES
+
+
+def _bill_for(home: KnownHome) -> Bill:
+    """The bill a supplier charging the home's own prices would send for its day."""
+    tax = Decimal("1.10")
+    prices = home.prices.get(home.grid[CONF_PRICE_ENTITY], {})
+    energy = sum(
+        (
+            Decimal(str(kwh)) * Decimal(str(prices.get(hour, 0)))
+            for hour, kwh in home.imported.items()
+        ),
+        Decimal(0),
+    )
+    daily = Decimal(
+        str(home.current.get(CONF_PLAN_DAILY_CHARGE) or home.current_daily_rate)
+    ) + Decimal(str(home.demand_rate or 0))
+    return Bill(
+        days=Decimal(1),
+        lines=(BillLine("Energy", energy / tax),),
+        fixed=daily / tax,
+        before_tax=(energy + daily) / tax,
+        after_tax=energy + daily,
+    )
 
 
 async def _compare(
