@@ -490,7 +490,7 @@ async function figureChecks(page) {
     // because card strings follow the instance's.
     const text = await cardText(page, "hea-self-sufficiency-card");
     assert(
-      /including stored solar|incluida la solar almacenada/.test(text),
+      /including stored generation|incluida la generación almacenada/.test(text),
       "the headline does not say it includes stored solar",
     );
   });
