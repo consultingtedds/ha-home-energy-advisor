@@ -623,6 +623,57 @@ paid that week. So you choose which to correct, the meter, the cost, both or
 neither, and either can be fixed by hand instead. The cost's suggestion is the
 hour's energy, as it now stands, at that hour's price.
 
+### Checking a bill
+
+Every figure Home Energy Advisor shows is priced from your own prices, so a
+price set up wrong is wrong everywhere. Your bill is the one figure you can
+trust, and checking one against what Home Energy Advisor charged for the same
+days shows whether your prices and meters are right.
+
+Go to **Settings** > **Devices & services** > **Home Energy Advisor** and choose
+**Add bill**. Enter its figures as the bill prints them:
+
+- **First day charged** and **Days charged**, as the bill says, such as 30.
+- **Fixed charges**: everything not charged per kWh, such as a standing, power
+  or meter rental charge.
+- **Total before percentage taxes** and **Total after percentage taxes**, such
+  as before and after VAT.
+- **Export credit**, optionally, with its kWh if the bill gives them. Some bills
+  pay export a month later, so take it from whichever bill pays it.
+
+Then each price period's kWh and amount. The periods are filled in from the
+plans you were on for those days. Where a bill is split into sections, at a
+price change or a switch of plan, add each period's lines together.
+
+Take every amount before percentage taxes. Home Energy Advisor works out one tax
+factor from the bill's two totals and applies it to everything. That is exact
+where one rate of tax applies to the whole bill, and close where taxes fall on
+different parts of it. Three kinds of line go where they belong for it to hold:
+
+- a tax or levy charged **per kWh** goes in with the energy amounts;
+- a **fixed credit**, such as a yearly energy-tax credit, is taken off the fixed
+  charges, even if that leaves them below zero;
+- an **export credit** stays out of both totals, as it is checked on its own.
+
+The last step shows the check, period by period:
+
+- **Energy** within 3% agrees: two meters on one supply usually disagree by
+  about that much.
+- **Prices** and **daily charges** more than 1% out are flagged, high or low.
+  Each side divides its own money by its own kWh, so the meters' disagreement
+  doesn't count against a price.
+- Any day a period's recorded price changed during the bill is named, so a fix
+  part-way through shows when it landed.
+
+The check compares the bill with what your current plan was actually charged,
+hour by hour at your recorded prices, not with a plan you typed in. Each hour is
+placed in a period by the clock of the plan you were on that day, so a wrong
+price still shows up in the period it belongs to. Nothing is changed for you:
+put a wrong price right where it is set, in your price sensor or your plan.
+
+Save the bill to keep it. Opening it again works the check out afresh, and lets
+you correct its figures.
+
 ### Settings you can change later
 
 Everything on the house screen - the meters, how your battery charges - can be

@@ -48,6 +48,26 @@ SUBENTRY_TYPE_GRID: Final = "grid"
 # the CONF_BAND_* keys naming the price it charges (ADR-0036, HEA-262). Read by
 # the plan comparison only, never by the accounting.
 SUBENTRY_TYPE_PLAN: Final = "plan"
+# One config subentry per bill the household checks: what it shows, each figure
+# as printed, and checked against what was charged for its days whenever it is
+# shown (ADR-0049). Read by the bill check only, never by the accounting.
+SUBENTRY_TYPE_BILL: Final = "bill"
+# The first local day a bill charges, as YYYY-MM-DD, and how many days it charges.
+CONF_BILL_FIRST_DAY: Final = "first_day"
+CONF_BILL_DAYS: Final = "days_charged"
+# Each price period's line: its name, its kWh where the bill gives them, and its
+# amount before percentage taxes, any tax charged per kWh included.
+CONF_BILL_LINES: Final = "lines"
+CONF_BILL_LINE_KWH: Final = "kwh"
+CONF_BILL_LINE_AMOUNT: Final = "amount"
+# Every fixed charge before percentage taxes, a fixed credit taken off it.
+CONF_BILL_FIXED: Final = "fixed_charges"
+# The bill's totals either side of its percentage taxes, export left out.
+CONF_BILL_BEFORE_TAX: Final = "total_before_tax"
+CONF_BILL_AFTER_TAX: Final = "total_after_tax"
+# What export was paid, from whichever bill paid it, and its kWh if given.
+CONF_BILL_EXPORT_CREDIT: Final = "export_credit"
+CONF_BILL_EXPORT_KWH: Final = "export_kwh"
 # Where a plan was marked as the one the household is on, before the integration
 # kept that plan itself (ADR-0042). Only the migration reads it.
 CONF_PLAN_CURRENT: Final = "current_plan"

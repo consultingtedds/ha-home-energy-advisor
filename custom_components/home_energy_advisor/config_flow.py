@@ -30,6 +30,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import selector, translation
 from homeassistant.util import dt as dt_util
 
+from .bill_flow import BillSubentryFlowHandler
 from .clear_period import (
     Period,
     async_clear_period,
@@ -66,6 +67,7 @@ from .const import (
     DEFAULT_CURRENCY,
     DOMAIN,
     SUBENTRY_TYPE_BATTERY,
+    SUBENTRY_TYPE_BILL,
     SUBENTRY_TYPE_DEVICE,
     SUBENTRY_TYPE_GRID,
     SUBENTRY_TYPE_PLAN,
@@ -384,12 +386,13 @@ class HomeEnergyAdvisorConfigFlow(ConfigFlow, domain=DOMAIN):
         cls,
         config_entry: ConfigEntry,  # noqa: ARG003 - HA signature; the types are entry-independent
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Register the device, grid-source, battery and tariff-plan subentry flows."""
+        """Register the device, grid, battery, tariff-plan and bill subentry flows."""
         return {
             SUBENTRY_TYPE_DEVICE: DeviceSubentryFlowHandler,
             SUBENTRY_TYPE_GRID: GridSubentryFlowHandler,
             SUBENTRY_TYPE_BATTERY: BatterySubentryFlowHandler,
             SUBENTRY_TYPE_PLAN: PlanSubentryFlowHandler,
+            SUBENTRY_TYPE_BILL: BillSubentryFlowHandler,
         }
 
     @staticmethod

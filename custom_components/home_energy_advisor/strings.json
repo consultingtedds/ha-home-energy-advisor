@@ -150,6 +150,64 @@
     }
   },
   "config_subentries": {
+    "bill": {
+      "initiate_flow": {
+        "user": "Add bill",
+        "reconfigure": "Check bill"
+      },
+      "entry_type": "Bill",
+      "step": {
+        "figures": {
+          "title": "Check a bill",
+          "description": "Enter the bill's figures as it prints them, to check them against what Home Energy Advisor charged for the same days. Take every amount before percentage taxes such as VAT. A tax charged per kWh goes in with the energy amounts on the next screen, a fixed credit is taken off the fixed charges, and export is left out of both totals.",
+          "data": {
+            "first_day": "First day charged",
+            "days_charged": "Days charged",
+            "fixed_charges": "Fixed charges",
+            "total_before_tax": "Total before percentage taxes",
+            "total_after_tax": "Total after percentage taxes",
+            "export_credit": "Export credit (optional)",
+            "export_kwh": "Export, kWh (optional)"
+          },
+          "data_description": {
+            "first_day": "The first day the bill charges for.",
+            "days_charged": "How many days it charges for, as printed, such as 30.",
+            "fixed_charges": "Every charge that is not per kWh, such as a standing, power or meter rental charge, before percentage taxes. Take off any fixed credit, which can leave it below zero.",
+            "total_before_tax": "The bill's total before percentage taxes, with any export credit left out.",
+            "total_after_tax": "The bill's total after percentage taxes, with any export credit left out.",
+            "export_credit": "What export was paid, from whichever bill pays it: some pay the previous month's.",
+            "export_kwh": "The energy that credit paid for, where the bill gives it."
+          }
+        },
+        "lines": {
+          "title": "Each period's energy",
+          "description": "Each price period's kWh and amount before percentage taxes, any tax charged per kWh included. The periods are those of the plans you were on for these days: {periods}. Where the bill is split into sections, at a price change or a switch of plan, add each period's lines together. Leave the kWh empty where the bill does not give them.",
+          "data": {
+            "lines": "Periods"
+          }
+        },
+        "result": {
+          "title": "The bill, checked",
+          "description": "{check}\n\nEnergy within 3% is within what two meters usually disagree by. A price or daily charge more than 1% out is worth putting right where it is set: your price sensor or your plan. Save to keep the bill, and open it again to check it after a fix."
+        },
+        "reconfigure": {
+          "title": "The bill, checked",
+          "description": "{check}",
+          "menu_options": {
+            "figures": "Correct its figures",
+            "done": "Done"
+          }
+        }
+      },
+      "error": {
+        "bill_unknown_period": "Name each line after one of the periods: {periods}.",
+        "bill_does_not_add_up": "The lines and the fixed charges do not add up to the total before percentage taxes. Check each figure against the bill."
+      },
+      "abort": {
+        "bill_checked": "Bill checked.",
+        "reconfigure_successful": "The bill's figures are corrected."
+      }
+    },
     "grid": {
       "initiate_flow": {
         "user": "Add grid meter",
@@ -572,6 +630,19 @@
     }
   },
   "selector": {
+    "bill_line": {
+      "fields": {
+        "name": {
+          "name": "Period"
+        },
+        "kwh": {
+          "name": "kWh (optional)"
+        },
+        "amount": {
+          "name": "Amount before percentage taxes"
+        }
+      }
+    },
     "days": {
       "options": {
         "weekdays": "Weekdays",
@@ -1020,6 +1091,30 @@
     }
   },
   "common": {
+    "bill_head_bill": "Bill",
+    "bill_head_charged": "Charged",
+    "bill_period_energy": "{period}: energy",
+    "bill_period_price": "{period}: price",
+    "bill_energy": "Energy",
+    "bill_price": "Price",
+    "bill_energy_line": "Energy",
+    "bill_no_periods": "none with time bands, so enter all the energy as one line",
+    "bill_daily": "Daily charges",
+    "bill_per_day": "{currency}/day",
+    "bill_total": "Total",
+    "bill_export_energy": "Export: energy",
+    "bill_export_price": "Export: price",
+    "bill_export_credit": "Export: credit",
+    "bill_agrees": "Agrees",
+    "bill_agrees_meter": "Agrees (meter accuracy)",
+    "bill_low": "HEA is low",
+    "bill_high": "HEA is high",
+    "bill_price_changed": "HEA's recorded price for {period} changed on {day}.",
+    "bill_left_out": "Hours with no data were left out, so not charged: {stretches}.",
+    "bill_tax_factor": "Tax factor from the bill's totals: {factor}.",
+    "bill_no_current_plan": "There is no current plan to check this bill against.",
+    "bill_no_price": "The current plan has no price for some of these days, from {entities}, so the bill cannot be checked.",
+    "bill_no_daily_charge": "The current plan has no daily charge yet, so the bill cannot be checked. Answer its Repair, or give it on the current plan's settings.",
     "candidate_label": "{name} ({entity_id})",
     "candidate_label_false_friend": "{name} ({entity_id}) - may not be a device",
     "not_offered": "Not offered from your Energy Dashboard: {devices}.",

@@ -46,6 +46,7 @@ from .const import (
     CONF_PRICE_ENTITY,
     DOMAIN,
     SUBENTRY_TYPE_BATTERY,
+    SUBENTRY_TYPE_BILL,
     SUBENTRY_TYPE_GRID,
     SUBENTRY_TYPE_PLAN,
 )
@@ -395,10 +396,11 @@ def _reload_when_the_accounting_changes(
 
 
 def _accounting_inputs(entry: ConfigEntry) -> tuple[object, ...]:
-    """Everything in an entry but its tariff plans.
+    """Everything in an entry but its tariff plans and bills.
 
     And whether the price sensors are provided, which creates or removes them;
     once they exist they read the plans live, so editing one reloads nothing.
+    A bill is read only when it is checked (ADR-0049).
     """
     return (
         dict(entry.data),
@@ -406,7 +408,7 @@ def _accounting_inputs(entry: ConfigEntry) -> tuple[object, ...]:
         {
             subentry_id: (subentry.subentry_type, dict(subentry.data))
             for subentry_id, subentry in entry.subentries.items()
-            if subentry.subentry_type != SUBENTRY_TYPE_PLAN
+            if subentry.subentry_type not in (SUBENTRY_TYPE_PLAN, SUBENTRY_TYPE_BILL)
         },
         current_plan.provides_prices(entry),
     )

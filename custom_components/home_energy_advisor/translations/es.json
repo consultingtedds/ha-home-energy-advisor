@@ -150,6 +150,64 @@
     }
   },
   "config_subentries": {
+    "bill": {
+      "initiate_flow": {
+        "user": "Añadir factura",
+        "reconfigure": "Comprobar factura"
+      },
+      "entry_type": "Factura",
+      "step": {
+        "figures": {
+          "title": "Comprobar una factura",
+          "description": "Introduce las cifras de la factura tal como aparecen, para compararlas con lo que Home Energy Advisor cobró por los mismos días. Toma cada importe antes de los impuestos porcentuales, como el IVA. Un impuesto cobrado por kWh va con los importes de energía en la siguiente pantalla, un crédito fijo se resta de los cargos fijos, y la exportación queda fuera de ambos totales.",
+          "data": {
+            "first_day": "Primer día facturado",
+            "days_charged": "Días facturados",
+            "fixed_charges": "Cargos fijos",
+            "total_before_tax": "Total antes de impuestos porcentuales",
+            "total_after_tax": "Total después de impuestos porcentuales",
+            "export_credit": "Crédito por exportación (opcional)",
+            "export_kwh": "Exportación, kWh (opcional)"
+          },
+          "data_description": {
+            "first_day": "El primer día que cobra la factura.",
+            "days_charged": "Cuántos días cobra, tal como aparece, por ejemplo 30.",
+            "fixed_charges": "Todo cargo que no es por kWh, como el término fijo, de potencia o el alquiler del contador, antes de impuestos porcentuales. Resta cualquier crédito fijo, que puede dejarlo por debajo de cero.",
+            "total_before_tax": "El total de la factura antes de impuestos porcentuales, sin ningún crédito por exportación.",
+            "total_after_tax": "El total de la factura después de impuestos porcentuales, sin ningún crédito por exportación.",
+            "export_credit": "Lo que se pagó por la exportación, en la factura que lo pague: algunas pagan la del mes anterior.",
+            "export_kwh": "La energía que pagó ese crédito, si la factura la indica."
+          }
+        },
+        "lines": {
+          "title": "La energía de cada periodo",
+          "description": "Los kWh y el importe de cada periodo antes de impuestos porcentuales, incluido cualquier impuesto cobrado por kWh. Los periodos son los de las tarifas que tenías esos días: {periods}. Si la factura se divide en tramos, por un cambio de precio o de tarifa, suma las líneas de cada periodo. Deja los kWh vacíos si la factura no los indica.",
+          "data": {
+            "lines": "Periodos"
+          }
+        },
+        "result": {
+          "title": "La factura, comprobada",
+          "description": "{check}\n\nUna energía dentro del 3% está dentro de lo que dos contadores suelen diferir. Un precio o cargo diario desviado más del 1% conviene corregirlo donde se fija: tu sensor de precio o tu tarifa. Guarda para conservar la factura, y ábrela de nuevo para comprobarla tras una corrección."
+        },
+        "reconfigure": {
+          "title": "La factura, comprobada",
+          "description": "{check}",
+          "menu_options": {
+            "figures": "Corregir sus cifras",
+            "done": "Hecho"
+          }
+        }
+      },
+      "error": {
+        "bill_unknown_period": "Nombra cada línea con uno de los periodos: {periods}.",
+        "bill_does_not_add_up": "Las líneas y los cargos fijos no suman el total antes de impuestos porcentuales. Revisa cada cifra con la factura."
+      },
+      "abort": {
+        "bill_checked": "Factura comprobada.",
+        "reconfigure_successful": "Las cifras de la factura están corregidas."
+      }
+    },
     "grid": {
       "initiate_flow": {
         "user": "Añadir contador de red",
@@ -572,6 +630,19 @@
     }
   },
   "selector": {
+    "bill_line": {
+      "fields": {
+        "name": {
+          "name": "Periodo"
+        },
+        "kwh": {
+          "name": "kWh (opcional)"
+        },
+        "amount": {
+          "name": "Importe antes de impuestos porcentuales"
+        }
+      }
+    },
     "days": {
       "options": {
         "weekdays": "Días laborables",
@@ -1020,6 +1091,30 @@
     }
   },
   "common": {
+    "bill_head_bill": "Factura",
+    "bill_head_charged": "Cobrado",
+    "bill_period_energy": "{period}: energía",
+    "bill_period_price": "{period}: precio",
+    "bill_energy": "Energía",
+    "bill_price": "Precio",
+    "bill_energy_line": "Energía",
+    "bill_no_periods": "ninguna con tramos horarios, así que introduce toda la energía en una línea",
+    "bill_daily": "Cargos diarios",
+    "bill_per_day": "{currency}/día",
+    "bill_total": "Total",
+    "bill_export_energy": "Exportación: energía",
+    "bill_export_price": "Exportación: precio",
+    "bill_export_credit": "Exportación: crédito",
+    "bill_agrees": "Coincide",
+    "bill_agrees_meter": "Coincide (precisión del contador)",
+    "bill_low": "HEA está por debajo",
+    "bill_high": "HEA está por encima",
+    "bill_price_changed": "El precio registrado por HEA para {period} cambió el {day}.",
+    "bill_left_out": "Las horas sin datos se dejaron fuera, así que no se cobraron: {stretches}.",
+    "bill_tax_factor": "Factor de impuestos según los totales de la factura: {factor}.",
+    "bill_no_current_plan": "No hay una tarifa actual con la que comprobar esta factura.",
+    "bill_no_price": "La tarifa actual no tiene precio para algunos de estos días, de {entities}, así que la factura no se puede comprobar.",
+    "bill_no_daily_charge": "La tarifa actual aún no tiene cargo diario, así que la factura no se puede comprobar. Responde a su reparación, o indícalo en los ajustes de la tarifa actual.",
     "candidate_label": "{name} ({entity_id})",
     "candidate_label_false_friend": "{name} ({entity_id}) - puede que no sea un dispositivo",
     "not_offered": "No se ofrecen de tu Panel de energía: {devices}.",
