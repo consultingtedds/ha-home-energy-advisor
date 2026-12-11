@@ -52,8 +52,8 @@ DAY_BILL = Bill(
         BillLine("0.098", Decimal("1.0") * OFF_PEAK / VAT, Decimal("1.0")),
     ),
     fixed=DAILY / VAT,
-    before_tax=(Decimal("1.5") * PEAK + OFF_PEAK + DAILY) / VAT,
-    after_tax=Decimal("1.5") * PEAK + OFF_PEAK + DAILY,
+    taxes=(Decimal("1.5") * PEAK + OFF_PEAK + DAILY) * (1 - 1 / VAT),
+    total=Decimal("1.5") * PEAK + OFF_PEAK + DAILY,
 )
 
 

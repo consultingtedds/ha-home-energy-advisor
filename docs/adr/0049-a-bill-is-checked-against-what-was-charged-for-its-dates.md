@@ -123,3 +123,18 @@ where it lives.**
   factor, when households report bills it reads wrongly.
 - Built for the reference home's bill first; other countries' layouts are met
   as households report them.
+
+## Addendum 2026-12-11: what a bill holds
+
+Entering the reference home's first bill showed the totals before and after tax
+asked for the same money twice: the total before tax is only the fixed charges
+and the periods added up. So a bill now holds its **percentage taxes** and its
+**total** in their place (HEA-335). The totals either side of the taxes are
+added up from the parts, and the tax factor in point 4 is unchanged: the total
+after tax over the total before it. The printed total is required, as the check
+on the figures typed: where the parts miss it by more than rounding, the bill is
+refused with both sums shown.
+
+The export credit in point 1 is what the export during the bill's days earned,
+wherever it is printed. A credit balance being spent, printed after a bill's
+total, is not an export credit for any one bill's days, and is left out.

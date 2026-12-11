@@ -636,24 +636,29 @@ Go to **Settings** > **Devices & services** > **Home Energy Advisor** and choose
 - **First day charged** and **Days charged**, as the bill says, such as 30.
 - **Fixed charges**: everything not charged per kWh, such as a standing, power
   or meter rental charge.
-- **Total before percentage taxes** and **Total after percentage taxes**, such
-  as before and after VAT.
-- **Export credit**, optionally, with its kWh if the bill gives them. Some bills
-  pay export a month later, so take it from whichever bill pays it.
+- **Percentage taxes**: what taxes such as VAT come to.
+- **Total**: the bill's total with its taxes. It is there to catch a figure
+  typed wrong: the fixed charges, the energy and the taxes must come to it.
+  Leave out any credit taken off after the total, such as credit used.
+- **Export credit**, optionally, with its kWh if the bill gives them: what the
+  export during these days earned. Some bills pay export a month later, so it
+  may come from the next bill. Leave it empty where a bill only shows a credit
+  balance being used.
 
 Then each price period's kWh and amount. The periods are filled in from the
 plans you were on for those days. Where a bill is split into sections, at a
 price change or a switch of plan, add each period's lines together.
 
 Take every amount before percentage taxes. Home Energy Advisor works out one tax
-factor from the bill's two totals and applies it to everything. That is exact
+factor from the bill's totals before and after its taxes, and applies it to
+everything. That is exact
 where one rate of tax applies to the whole bill, and close where taxes fall on
 different parts of it. Three kinds of line go where they belong for it to hold:
 
 - a tax or levy charged **per kWh** goes in with the energy amounts;
 - a **fixed credit**, such as a yearly energy-tax credit, is taken off the fixed
   charges, even if that leaves them below zero;
-- an **export credit** stays out of both totals, as it is checked on its own.
+- an **export credit** stays out of the total, as it is checked on its own.
 
 The last step shows the check, period by period:
 

@@ -22,8 +22,6 @@ from homeassistant.const import CONF_NAME
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    CONF_BILL_AFTER_TAX,
-    CONF_BILL_BEFORE_TAX,
     CONF_BILL_DAYS,
     CONF_BILL_EXPORT_CREDIT,
     CONF_BILL_EXPORT_KWH,
@@ -31,6 +29,8 @@ from .const import (
     CONF_BILL_FIXED,
     CONF_BILL_LINE_AMOUNT,
     CONF_BILL_LINE_KWH,
+    CONF_BILL_TAXES,
+    CONF_BILL_TOTAL,
     CONF_PERIOD_FROM,
     CONF_PERIOD_PLAN,
     CONF_PLAN_PERIODS,
@@ -187,7 +187,10 @@ def bill_dates(figures: Mapping[str, Any]) -> tuple[datetime, datetime]:
 
 
 def bill_from(figures: Mapping[str, Any], lines: Sequence[Mapping[str, Any]]) -> Bill:
-    """A bill as entered, as the engine checks it; refused where it cannot be."""
+    """A bill as entered, as the engine checks it; refused where it cannot be.
+
+    Raises `BillDoesNotAddUpError` where its parts miss its printed total.
+    """
     return Bill(
         days=Decimal(int(figures[CONF_BILL_DAYS])),
         lines=tuple(
@@ -199,8 +202,8 @@ def bill_from(figures: Mapping[str, Any], lines: Sequence[Mapping[str, Any]]) ->
             for line in lines
         ),
         fixed=_decimal(figures[CONF_BILL_FIXED]),
-        before_tax=_decimal(figures[CONF_BILL_BEFORE_TAX]),
-        after_tax=_decimal(figures[CONF_BILL_AFTER_TAX]),
+        taxes=_decimal(figures[CONF_BILL_TAXES]),
+        total=_decimal(figures[CONF_BILL_TOTAL]),
         export_credit=_optional(figures.get(CONF_BILL_EXPORT_CREDIT)),
         export_kwh=_optional(figures.get(CONF_BILL_EXPORT_KWH)),
     )

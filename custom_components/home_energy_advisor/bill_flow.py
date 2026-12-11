@@ -1,11 +1,13 @@
 """Entering a bill and seeing its check (ADR-0049).
 
 A bill's figures first, as it prints them: the first day it charges and how
-many days, its fixed charges, its totals before and after percentage taxes, and
-any export credit. Then each period's kWh and amount, the list filled in with
+many days, its fixed charges, its percentage taxes, its total, and any export
+credit. Then each period's kWh and amount, the list filled in with
 the periods of the plans the household was on for those days. A bill split into
 sections, at a price change or a switch of plan, is entered with each period's
-lines added together. The last step shows the check, and saving keeps the bill.
+lines added together. The parts must come to the printed total, which is what
+catches a figure mistyped. The last step shows the check, and saving keeps the
+bill.
 
 Opening a kept bill shows its check again, worked out from the recorded data as
 it stands, with the choice of correcting its figures.
@@ -33,8 +35,6 @@ from .bill_check import (
 )
 from .common_strings import async_common_strings
 from .const import (
-    CONF_BILL_AFTER_TAX,
-    CONF_BILL_BEFORE_TAX,
     CONF_BILL_DAYS,
     CONF_BILL_EXPORT_CREDIT,
     CONF_BILL_EXPORT_KWH,
@@ -43,9 +43,12 @@ from .const import (
     CONF_BILL_LINE_AMOUNT,
     CONF_BILL_LINE_KWH,
     CONF_BILL_LINES,
+    CONF_BILL_TAXES,
+    CONF_BILL_TOTAL,
     CONF_CURRENCY,
     DEFAULT_CURRENCY,
 )
+from .engine.bill_check import BillDoesNotAddUpError
 from .schemas import vol
 
 if TYPE_CHECKING:
@@ -55,8 +58,8 @@ _FIGURE_KEYS = (
     CONF_BILL_FIRST_DAY,
     CONF_BILL_DAYS,
     CONF_BILL_FIXED,
-    CONF_BILL_BEFORE_TAX,
-    CONF_BILL_AFTER_TAX,
+    CONF_BILL_TAXES,
+    CONF_BILL_TOTAL,
     CONF_BILL_EXPORT_CREDIT,
     CONF_BILL_EXPORT_KWH,
 )
@@ -134,9 +137,10 @@ class BillSubentryFlowHandler(ConfigSubentryFlow):
         """Each period's kWh and amount, the list filled in with its periods."""
         periods = bill_periods(self._get_entry(), *self._days())
         errors: dict[str, str] = {}
+        sums: dict[str, str] = {}
         if user_input is not None:
             lines = list(user_input.get(CONF_BILL_LINES) or [])
-            errors = _lines_errors(lines, periods, self._figures)
+            errors, sums = _lines_errors(lines, periods, self._figures)
             self._lines = lines
             if not errors:
                 return await self.async_step_result()
@@ -156,7 +160,8 @@ class BillSubentryFlowHandler(ConfigSubentryFlow):
                 or labels.get(
                     "bill_no_periods",
                     "none with time bands, so enter all the energy as one line",
-                )
+                ),
+                **sums,
             },
         )
 
@@ -230,8 +235,8 @@ class BillSubentryFlowHandler(ConfigSubentryFlow):
             (CONF_BILL_FIRST_DAY, selector.DateSelector(), True),
             (CONF_BILL_DAYS, _DAYS, True),
             (CONF_BILL_FIXED, _AMOUNT, True),
-            (CONF_BILL_BEFORE_TAX, _AMOUNT, True),
-            (CONF_BILL_AFTER_TAX, _AMOUNT, True),
+            (CONF_BILL_TAXES, _AMOUNT, True),
+            (CONF_BILL_TOTAL, _AMOUNT, True),
             (CONF_BILL_EXPORT_CREDIT, _AMOUNT, False),
             (CONF_BILL_EXPORT_KWH, _KWH, False),
         ):
@@ -246,12 +251,17 @@ class BillSubentryFlowHandler(ConfigSubentryFlow):
 
 def _lines_errors(
     lines: list[dict[str, Any]], periods: list[str], figures: Mapping[str, Any]
-) -> dict[str, str]:
-    """What is wrong with a bill's lines, if anything."""
+) -> tuple[dict[str, str], dict[str, str]]:
+    """What is wrong with a bill's lines, if anything, and the sums that show it."""
     if periods and any(line.get(CONF_NAME) not in periods for line in lines):
-        return {"base": "bill_unknown_period"}
+        return {"base": "bill_unknown_period"}, {}
     try:
         bill_from(figures, lines)
+    except BillDoesNotAddUpError as missed:
+        return {"base": "bill_does_not_add_up"}, {
+            "parts": f"{missed.parts:.2f}",
+            "total": f"{missed.total:.2f}",
+        }
     except ValueError, KeyError:
-        return {"base": "bill_does_not_add_up"}
-    return {}
+        return {"base": "bill_nothing_to_check"}, {}
+    return {}, {}

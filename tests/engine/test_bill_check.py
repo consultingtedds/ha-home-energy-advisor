@@ -1,10 +1,11 @@
 """A bill checked against what was charged for its dates (ADR-0049).
 
 The bill gives each price period's kWh and amount before percentage taxes, its
-fixed charges, and its totals before and after them. What was charged is each
+fixed charges, its percentage taxes and its total. What was charged is each
 hour as the current plan priced it, placed in a period by the clock, with the
-daily charges and the export. One tax factor, the bill's own totals' ratio,
-brings the bill's amounts to the prices a household's sensors hold.
+daily charges and the export. One tax factor, the bill's total after its taxes
+over its total before them, brings the bill's amounts to the prices a
+household's sensors hold.
 
 Energy agrees within 3%, the meters' usual disagreement; prices and daily
 charges within 1%, as each side divides its own money by its own kWh. The bills
@@ -20,6 +21,7 @@ import pytest
 
 from custom_components.home_energy_advisor.engine.bill_check import (
     Bill,
+    BillDoesNotAddUpError,
     BillLine,
     Charged,
     ChargedHour,
@@ -33,7 +35,7 @@ DAYS = 30
 
 # A three-period bill as Spain prints it: each period's energy before tax, then
 # power, the social bonus and meter rental as fixed charges, then two taxes on
-# different parts of the bill, which come to the total after tax.
+# different parts of the bill, printed together, and the total.
 THREE_PERIODS = Bill(
     days=Decimal(DAYS),
     lines=(
@@ -42,8 +44,8 @@ THREE_PERIODS = Bill(
         BillLine("Valle", Decimal("19.12"), Decimal("248.30")),
     ),
     fixed=Decimal("34.90"),
-    before_tax=Decimal("69.16"),
-    after_tax=Decimal("87.86"),
+    taxes=Decimal("18.70"),
+    total=Decimal("87.86"),
 )
 FACTOR = Decimal("87.86") / Decimal("69.16")
 
@@ -98,32 +100,44 @@ def test_the_tax_factor_is_the_bill_s_total_after_tax_over_before() -> None:
     assert check.tax_factor == Decimal("87.86") / Decimal("69.16")
 
 
-def test_a_bill_whose_parts_do_not_add_up_to_its_total_before_tax_is_refused() -> None:
-    # Given a bill typed with one figure wrong: its parts come to 69.16
-    # When / Then it is refused rather than checked with a factor that is off
-    with pytest.raises(ValueError, match="add up"):
+def test_the_totals_either_side_of_the_taxes_are_added_up_from_the_parts() -> None:
+    # Given a bill of 34.26 in energy, 34.90 in fixed charges and 18.70 in taxes
+    # When / Then its totals are those parts added up, nothing entered twice
+    assert THREE_PERIODS.before_tax == Decimal("69.16")
+    assert THREE_PERIODS.after_tax == Decimal("87.86")
+
+
+def test_a_bill_whose_parts_do_not_add_up_to_its_total_is_refused() -> None:
+    # Given a bill typed with one figure wrong: its parts come to 87.86
+    # When it is made
+    with pytest.raises(BillDoesNotAddUpError) as refused:
         Bill(
             days=Decimal(DAYS),
             lines=THREE_PERIODS.lines,
             fixed=Decimal("34.90"),
-            before_tax=Decimal("71.16"),
-            after_tax=Decimal("87.86"),
+            taxes=Decimal("18.70"),
+            total=Decimal("89.86"),
         )
+
+    # Then it is refused, saying what the parts came to beside the total, so the
+    # mistake can be found rather than checked with a factor that is off
+    assert refused.value.parts == Decimal("87.86")
+    assert refused.value.total == Decimal("89.86")
 
 
 def test_a_total_rounded_to_the_cent_still_adds_up() -> None:
-    # Given a bill whose total before tax is its parts rounded to the cent
+    # Given a bill whose total is its parts rounded to the cent
     # When it is made
     bill = Bill(
         days=Decimal(DAYS),
         lines=(BillLine("Punta", Decimal("7.434"), Decimal("38.50")),),
         fixed=Decimal("34.90"),
-        before_tax=Decimal("42.33"),
-        after_tax=Decimal("53.78"),
+        taxes=Decimal("11.45"),
+        total=Decimal("53.78"),
     )
 
     # Then it stands: a printed total is rounded, and that is no typing mistake
-    assert bill.before_tax == Decimal("42.33")
+    assert bill.total == Decimal("53.78")
 
 
 def test_a_set_up_matching_the_bill_agrees_on_every_period() -> None:
@@ -232,8 +246,8 @@ def test_a_fixed_credit_below_zero_is_compared_like_any_fixed_charge() -> None:
         days=Decimal(DAYS),
         lines=(BillLine("Normal", Decimal("85.20"), Decimal("310.00")),),
         fixed=Decimal("-19.40"),
-        before_tax=Decimal("65.80"),
-        after_tax=Decimal("79.62"),
+        taxes=Decimal("13.82"),
+        total=Decimal("79.62"),
     )
     charged = Charged(
         hours=tuple(_hours("Normal", Decimal("306.00"), _price_on(bill, 0))),
@@ -263,8 +277,8 @@ def test_a_bill_without_kwh_per_period_is_checked_on_its_totals() -> None:
         days=Decimal(DAYS),
         lines=(BillLine("Unit rate", Decimal("82.40")),),
         fixed=Decimal("15.30"),
-        before_tax=Decimal("97.70"),
-        after_tax=Decimal("102.59"),
+        taxes=Decimal("4.89"),
+        total=Decimal("102.59"),
     )
     charged = Charged(
         hours=tuple(_hours(None, Decimal("330.00"), Decimal("0.2622"))),
@@ -350,8 +364,8 @@ def test_a_price_that_moves_through_the_bill_names_no_changes() -> None:
         days=Decimal(DAYS),
         lines=(line,),
         fixed=Decimal("12.00"),
-        before_tax=Decimal("84.00"),
-        after_tax=Decimal("101.64"),
+        taxes=Decimal("17.64"),
+        total=Decimal("101.64"),
     )
     hours = tuple(
         ChargedHour(
@@ -393,8 +407,8 @@ def test_export_is_compared_by_its_kwh_and_its_price_apart() -> None:
         days=Decimal(DAYS),
         lines=THREE_PERIODS.lines,
         fixed=THREE_PERIODS.fixed,
-        before_tax=THREE_PERIODS.before_tax,
-        after_tax=THREE_PERIODS.after_tax,
+        taxes=THREE_PERIODS.taxes,
+        total=THREE_PERIODS.total,
         export_credit=Decimal("17.95"),
         export_kwh=Decimal("359.00"),
     )
@@ -422,8 +436,8 @@ def test_an_export_credit_without_kwh_is_compared_as_a_credit() -> None:
         days=Decimal(DAYS),
         lines=THREE_PERIODS.lines,
         fixed=THREE_PERIODS.fixed,
-        before_tax=THREE_PERIODS.before_tax,
-        after_tax=THREE_PERIODS.after_tax,
+        taxes=THREE_PERIODS.taxes,
+        total=THREE_PERIODS.total,
         export_credit=Decimal("17.95"),
     )
     charged = _charged_as_billed(bill)
@@ -461,8 +475,8 @@ def test_a_period_the_bill_charged_nothing_in_agrees_only_with_nothing() -> None
             BillLine("Valle", Decimal("19.12"), Decimal("248.30")),
         ),
         fixed=Decimal("34.90"),
-        before_tax=Decimal("54.02"),
-        after_tax=Decimal("68.62"),
+        taxes=Decimal("14.60"),
+        total=Decimal("68.62"),
     )
     hours = (
         *_hours("Punta", Decimal("2.00"), Decimal("0.24")),
@@ -493,8 +507,8 @@ def test_a_period_neither_side_used_anything_in_agrees() -> None:
             BillLine("Valle", Decimal("19.12"), Decimal("248.30")),
         ),
         fixed=Decimal("34.90"),
-        before_tax=Decimal("54.02"),
-        after_tax=Decimal("68.62"),
+        taxes=Decimal("14.60"),
+        total=Decimal("68.62"),
     )
     hours = tuple(_hours("Valle", Decimal("245.00"), _price_on(bill, 1)))
 
@@ -509,22 +523,16 @@ def test_a_period_neither_side_used_anything_in_agrees() -> None:
 
 
 @pytest.mark.parametrize(
-    ("days", "before_tax", "complaint"),
+    ("days", "fixed", "complaint"),
     [
         (Decimal(0), Decimal("69.16"), "part of a day"),
         (Decimal(DAYS), Decimal(0), "above zero"),
     ],
 )
 def test_a_bill_no_factor_or_daily_charge_can_come_from_is_refused(
-    days: Decimal, before_tax: Decimal, complaint: str
+    days: Decimal, fixed: Decimal, complaint: str
 ) -> None:
     # Given a bill of no days, or with nothing before tax to take a factor from
     # When / Then it is refused
     with pytest.raises(ValueError, match=complaint):
-        Bill(
-            days=days,
-            lines=(),
-            fixed=before_tax,
-            before_tax=before_tax,
-            after_tax=Decimal("87.86"),
-        )
+        Bill(days=days, lines=(), fixed=fixed, taxes=Decimal(0), total=fixed)

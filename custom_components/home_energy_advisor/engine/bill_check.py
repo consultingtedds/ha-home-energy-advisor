@@ -1,10 +1,11 @@
 """A bill checked against what was charged for its dates (ADR-0049).
 
 A household enters what its bill shows: each price period's kWh and amount
-before percentage taxes, the fixed charges, and the totals before and after
-those taxes. What was charged for the same dates is each hour as the current
-plan priced it, placed in one of the bill's periods by the clock, with the daily
-charges and the export.
+before percentage taxes, the fixed charges, the percentage taxes and the total.
+The totals either side of the taxes are added up from those parts, and the
+printed total only has to agree with them. What was charged for the same dates
+is each hour as the current plan priced it, placed in one of the bill's periods
+by the clock, with the daily charges and the export.
 
 One tax factor, the bill's total after percentage taxes over its total before
 them, brings every amount on the bill to the prices a household's sensors hold.
@@ -66,22 +67,35 @@ class BillLine:
     kwh: Decimal | None = None
 
 
+class BillDoesNotAddUpError(ValueError):
+    """A bill whose parts do not come to its printed total: a figure mistyped."""
+
+    def __init__(self, parts: Decimal, total: Decimal) -> None:
+        """Keep what the parts came to beside the total, to find the mistake by."""
+        super().__init__(
+            f"A bill's parts add up to {parts}, not its printed total, {total}"
+        )
+        self.parts = parts
+        self.total = total
+
+
 @dataclass(frozen=True)
 class Bill:
     """What a bill shows, as a household enters it.
 
     `fixed` is every fixed charge before percentage taxes, a fixed credit taken
-    off it, so it can be below zero. `before_tax` and `after_tax` are the bill's
-    totals either side of its percentage taxes, export left out of both.
-    `export_credit` is what export was paid, from whichever bill paid it, and
-    `export_kwh` the energy it paid for where the bill gives it.
+    off it, so it can be below zero. `taxes` is what its percentage taxes came
+    to, and `total` the bill's total with them, export left out of both.
+    `export_credit` is what the export during the bill's days earned, wherever
+    it is printed, and `export_kwh` the energy it paid for where the bill gives
+    it.
     """
 
     days: Decimal
     lines: tuple[BillLine, ...]
     fixed: Decimal
-    before_tax: Decimal
-    after_tax: Decimal
+    taxes: Decimal
+    total: Decimal
     export_credit: Decimal | None = None
     export_kwh: Decimal | None = None
 
@@ -93,13 +107,18 @@ class Bill:
         if self.before_tax <= 0:
             msg = f"A bill's total before tax is above zero, not {self.before_tax}"
             raise ValueError(msg)
-        parts = sum((line.amount for line in self.lines), self.fixed)
-        if abs(parts - self.before_tax) > _PRINTED * (len(self.lines) + 1):
-            msg = (
-                f"A bill's lines and fixed charges add up to {parts}, "
-                f"not its total before tax, {self.before_tax}"
-            )
-            raise ValueError(msg)
+        if abs(self.after_tax - self.total) > _PRINTED * (len(self.lines) + 2):
+            raise BillDoesNotAddUpError(self.after_tax, self.total)
+
+    @property
+    def before_tax(self) -> Decimal:
+        """The bill's energy and fixed charges, before its percentage taxes."""
+        return sum((line.amount for line in self.lines), self.fixed)
+
+    @property
+    def after_tax(self) -> Decimal:
+        """The bill's energy and fixed charges with its percentage taxes."""
+        return self.before_tax + self.taxes
 
     @property
     def tax_factor(self) -> Decimal:
@@ -309,9 +328,9 @@ def _daily(bill: Bill, charged: Charged) -> Comparison:
 
 
 def _total(bill: Bill, charged: Charged) -> Comparison:
-    """The bill's total after tax, export apart, against energy and daily charges."""
+    """The bill's printed total, export apart, against energy and daily charges."""
     return Comparison(
-        bill.after_tax, charged.energy + charged.daily_charges, ENERGY_TOLERANCE
+        bill.total, charged.energy + charged.daily_charges, ENERGY_TOLERANCE
     )
 
 

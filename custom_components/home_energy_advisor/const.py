@@ -62,10 +62,11 @@ CONF_BILL_LINE_KWH: Final = "kwh"
 CONF_BILL_LINE_AMOUNT: Final = "amount"
 # Every fixed charge before percentage taxes, a fixed credit taken off it.
 CONF_BILL_FIXED: Final = "fixed_charges"
-# The bill's totals either side of its percentage taxes, export left out.
-CONF_BILL_BEFORE_TAX: Final = "total_before_tax"
-CONF_BILL_AFTER_TAX: Final = "total_after_tax"
-# What export was paid, from whichever bill paid it, and its kWh if given.
+# What the bill's percentage taxes came to, and its total with them, export left
+# out. The total is a check on the figures typed: the parts must come to it.
+CONF_BILL_TAXES: Final = "taxes"
+CONF_BILL_TOTAL: Final = "total"
+# What the export during the bill's days earned, and its kWh if given.
 CONF_BILL_EXPORT_CREDIT: Final = "export_credit"
 CONF_BILL_EXPORT_KWH: Final = "export_kwh"
 # Where a plan was marked as the one the household is on, before the integration

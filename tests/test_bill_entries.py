@@ -1,7 +1,7 @@
 """A bill is entered as its own entry, and its check shown (ADR-0049, HEA-335).
 
 Its figures first: the first day it charges, how many days, its fixed charges,
-its totals before and after percentage taxes, and any export credit. Then each
+its percentage taxes, its total, and any export credit. Then each
 period's kWh and amount, the list filled in with the periods of the plans the
 household was on for those days. Its last step shows the check, and saving
 keeps the bill. Opening a saved bill shows its check again, worked out afresh.
@@ -27,8 +27,6 @@ from tests.known_homes import (
 )
 
 from custom_components.home_energy_advisor.const import (
-    CONF_BILL_AFTER_TAX,
-    CONF_BILL_BEFORE_TAX,
     CONF_BILL_DAYS,
     CONF_BILL_EXPORT_CREDIT,
     CONF_BILL_FIRST_DAY,
@@ -36,6 +34,8 @@ from custom_components.home_energy_advisor.const import (
     CONF_BILL_LINE_AMOUNT,
     CONF_BILL_LINE_KWH,
     CONF_BILL_LINES,
+    CONF_BILL_TAXES,
+    CONF_BILL_TOTAL,
     SUBENTRY_TYPE_BILL,
 )
 
@@ -52,8 +52,8 @@ _FIGURES = {
     CONF_BILL_FIRST_DAY: SPANISH_TIME_OF_USE.day.date().isoformat(),
     CONF_BILL_DAYS: 1,
     CONF_BILL_FIXED: 1.3364,
-    CONF_BILL_BEFORE_TAX: 1.7600,
-    CONF_BILL_AFTER_TAX: 1.9360,
+    CONF_BILL_TAXES: 0.1760,
+    CONF_BILL_TOTAL: 1.9360,
 }
 _LINES = [
     {"name": "0.245", CONF_BILL_LINE_KWH: 1.5, CONF_BILL_LINE_AMOUNT: 0.3341},
@@ -134,20 +134,39 @@ async def test_a_bill_is_saved_after_its_check_is_shown(hass: HomeAssistant) -> 
     assert bill.data[CONF_BILL_LINES] == _LINES
 
 
-async def test_lines_that_miss_the_total_before_tax_are_refused(
+async def test_lines_that_miss_the_bill_s_total_are_refused(
     hass: HomeAssistant,
 ) -> None:
-    # Given a bill's figures entered
+    # Given a bill's figures entered, its total 1.94
     entry = await _set_up(hass, SPANISH_TIME_OF_USE)
     flow = await _answer(hass, await _start(hass, entry), _FIGURES)
 
-    # When a line is typed with a figure wrong
+    # When a line is typed with a figure wrong, so the parts come to 4.94
     wrong = [{**_LINES[0], CONF_BILL_LINE_AMOUNT: 3.341}, _LINES[1]]
     flow = await _answer(hass, flow, {CONF_BILL_LINES: wrong})
 
-    # Then it is asked again, saying the parts miss the total
+    # Then it is asked again, giving both sums to find the mistake by
     assert flow["step_id"] == "lines"
     assert flow["errors"] == {"base": "bill_does_not_add_up"}
+    placeholders = flow["description_placeholders"]
+    assert placeholders["parts"] == "4.94"
+    assert placeholders["total"] == "1.94"
+
+
+async def test_a_bill_coming_to_nothing_before_tax_is_refused(
+    hass: HomeAssistant,
+) -> None:
+    # Given a bill whose fixed credit outweighs its energy and fixed charges
+    entry = await _set_up(hass, SPANISH_TIME_OF_USE)
+    figures = {**_FIGURES, CONF_BILL_FIXED: -5.0, CONF_BILL_TAXES: 0.0}
+    flow = await _answer(hass, await _start(hass, entry), figures)
+
+    # When its periods are entered, the parts coming to less than nothing
+    flow = await _answer(hass, flow, {CONF_BILL_LINES: _LINES})
+
+    # Then it is asked again: there is no tax factor to take from nothing
+    assert flow["step_id"] == "lines"
+    assert flow["errors"] == {"base": "bill_nothing_to_check"}
 
 
 async def test_a_line_naming_no_period_is_refused(hass: HomeAssistant) -> None:
@@ -174,8 +193,8 @@ async def test_a_home_with_no_banded_plan_enters_one_energy_line(
         **_FIGURES,
         CONF_BILL_FIRST_DAY: GRID_ONLY.day.date().isoformat(),
         CONF_BILL_FIXED: 2.6,
-        CONF_BILL_BEFORE_TAX: 3.5818,
-        CONF_BILL_AFTER_TAX: 3.9400,
+        CONF_BILL_TAXES: 0.3582,
+        CONF_BILL_TOTAL: 3.9400,
     }
 
     # When its bill is entered with one energy amount and no kWh

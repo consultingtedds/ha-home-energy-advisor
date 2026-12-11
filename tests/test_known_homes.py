@@ -269,8 +269,8 @@ def _bill_for(home: KnownHome) -> Bill:
         days=Decimal(1),
         lines=(BillLine("Energy", energy / tax),),
         fixed=daily / tax,
-        before_tax=(energy + daily) / tax,
-        after_tax=energy + daily,
+        taxes=(energy + daily) * (1 - 1 / tax),
+        total=energy + daily,
     )
 
 

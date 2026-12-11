@@ -159,13 +159,13 @@
       "step": {
         "figures": {
           "title": "Comprobar una factura",
-          "description": "Introduce las cifras de la factura tal como aparecen, para compararlas con lo que Home Energy Advisor cobró por los mismos días. Toma cada importe antes de los impuestos porcentuales, como el IVA. Un impuesto cobrado por kWh va con los importes de energía en la siguiente pantalla, un crédito fijo se resta de los cargos fijos, y la exportación queda fuera de ambos totales.",
+          "description": "Introduce las cifras de la factura tal como aparecen, para compararlas con lo que Home Energy Advisor cobró por los mismos días. La energía de cada periodo va en la siguiente pantalla, y los cargos fijos, la energía y los impuestos deben sumar el total.",
           "data": {
             "first_day": "Primer día facturado",
             "days_charged": "Días facturados",
             "fixed_charges": "Cargos fijos",
-            "total_before_tax": "Total antes de impuestos porcentuales",
-            "total_after_tax": "Total después de impuestos porcentuales",
+            "taxes": "Impuestos porcentuales",
+            "total": "Total",
             "export_credit": "Crédito por exportación (opcional)",
             "export_kwh": "Exportación, kWh (opcional)"
           },
@@ -173,9 +173,9 @@
             "first_day": "El primer día que cobra la factura.",
             "days_charged": "Cuántos días cobra, tal como aparece, por ejemplo 30.",
             "fixed_charges": "Todo cargo que no es por kWh, como el término fijo, de potencia o el alquiler del contador, antes de impuestos porcentuales. Resta cualquier crédito fijo, que puede dejarlo por debajo de cero.",
-            "total_before_tax": "El total de la factura antes de impuestos porcentuales, sin ningún crédito por exportación.",
-            "total_after_tax": "El total de la factura después de impuestos porcentuales, sin ningún crédito por exportación.",
-            "export_credit": "Lo que se pagó por la exportación, en la factura que lo pague: algunas pagan la del mes anterior.",
+            "taxes": "Lo que suman los impuestos porcentuales de la factura, como el IVA. Un impuesto cobrado por kWh va con la energía.",
+            "total": "El total de la factura con sus impuestos, para comprobar las demás cifras. Deja fuera cualquier crédito por exportación, y cualquier crédito restado después del total, como el crédito usado.",
+            "export_credit": "Lo que ganó la exportación de estos días, esté donde esté en la factura: algunas la pagan un mes después. Déjalo vacío si la factura solo muestra un saldo de crédito usado.",
             "export_kwh": "La energía que pagó ese crédito, si la factura la indica."
           }
         },
@@ -201,7 +201,8 @@
       },
       "error": {
         "bill_unknown_period": "Nombra cada línea con uno de los periodos: {periods}.",
-        "bill_does_not_add_up": "Las líneas y los cargos fijos no suman el total antes de impuestos porcentuales. Revisa cada cifra con la factura."
+        "bill_does_not_add_up": "Los cargos fijos, los periodos y los impuestos suman {parts}, pero el total es {total}. Revisa cada cifra con la factura.",
+        "bill_nothing_to_check": "Los cargos fijos y los periodos no suman nada antes de impuestos, así que no hay nada que comprobar. Revisa los cargos fijos, y que cada periodo tenga su importe."
       },
       "abort": {
         "bill_checked": "Factura comprobada.",

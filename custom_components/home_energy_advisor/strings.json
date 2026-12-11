@@ -159,13 +159,13 @@
       "step": {
         "figures": {
           "title": "Check a bill",
-          "description": "Enter the bill's figures as it prints them, to check them against what Home Energy Advisor charged for the same days. Take every amount before percentage taxes such as VAT. A tax charged per kWh goes in with the energy amounts on the next screen, a fixed credit is taken off the fixed charges, and export is left out of both totals.",
+          "description": "Enter the bill's figures as it prints them, to check them against what Home Energy Advisor charged for the same days. Each period's energy goes on the next screen, and the fixed charges, energy and taxes must come to the total.",
           "data": {
             "first_day": "First day charged",
             "days_charged": "Days charged",
             "fixed_charges": "Fixed charges",
-            "total_before_tax": "Total before percentage taxes",
-            "total_after_tax": "Total after percentage taxes",
+            "taxes": "Percentage taxes",
+            "total": "Total",
             "export_credit": "Export credit (optional)",
             "export_kwh": "Export, kWh (optional)"
           },
@@ -173,9 +173,9 @@
             "first_day": "The first day the bill charges for.",
             "days_charged": "How many days it charges for, as printed, such as 30.",
             "fixed_charges": "Every charge that is not per kWh, such as a standing, power or meter rental charge, before percentage taxes. Take off any fixed credit, which can leave it below zero.",
-            "total_before_tax": "The bill's total before percentage taxes, with any export credit left out.",
-            "total_after_tax": "The bill's total after percentage taxes, with any export credit left out.",
-            "export_credit": "What export was paid, from whichever bill pays it: some pay the previous month's.",
+            "taxes": "What the bill's percentage taxes, such as VAT, come to. A tax charged per kWh goes in with the energy instead.",
+            "total": "The bill's total with its taxes, to check the other figures against. Leave out any export credit, and any credit taken off after the total, such as credit used.",
+            "export_credit": "What the export during these days earned, wherever it is printed: some bills pay it a month later. Leave it empty where the bill only shows a credit balance being used.",
             "export_kwh": "The energy that credit paid for, where the bill gives it."
           }
         },
@@ -201,7 +201,8 @@
       },
       "error": {
         "bill_unknown_period": "Name each line after one of the periods: {periods}.",
-        "bill_does_not_add_up": "The lines and the fixed charges do not add up to the total before percentage taxes. Check each figure against the bill."
+        "bill_does_not_add_up": "The fixed charges, the periods and the taxes come to {parts}, but the total is {total}. Check each figure against the bill.",
+        "bill_nothing_to_check": "The fixed charges and the periods come to nothing before taxes, so there is nothing to check. Check the fixed charges, and that each period has its amount."
       },
       "abort": {
         "bill_checked": "Bill checked.",
