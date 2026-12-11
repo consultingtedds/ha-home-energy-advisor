@@ -987,8 +987,9 @@ totals, named after the sensor and the period - `Tumble Dryer Actual Cost Daily`
 and so on. These are native Home Assistant `utility_meter` helpers, created for
 you. Savings for a period is the difference between the two cost totals.
 
-Sensor names, and so entity ids, follow your Home Assistant language. On a
-Spanish instance the sensors are named in Spanish.
+Home Energy Advisor speaks English, Spanish, French and Russian. Sensor names,
+and so entity ids, follow your Home Assistant language. On a Spanish instance
+the sensors are named in Spanish.
 
 ## How the accounting works
 

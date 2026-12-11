@@ -1,6 +1,6 @@
 """Drift guards between `strings.json` and every translation beside it.
 
-Three languages now hold the same keys, and nothing in the toolchain relates
+Four languages now hold the same keys, and nothing in the toolchain relates
 them. The failure mode is specific and quiet:
 
 * **A key added to `strings.json` and not to a translation is invisible where
@@ -146,7 +146,7 @@ def test_there_is_a_translation_for_every_language_the_project_claims() -> None:
 
     # Then - a language named in the rules and absent from the tree is a promise
     # to a household that nothing keeps
-    assert shipped == {"en", "es", "ru"}
+    assert shipped == {"en", "es", "fr", "ru"}
 
 
 @pytest.mark.parametrize("path", translation_files(), ids=lambda path: path.stem)

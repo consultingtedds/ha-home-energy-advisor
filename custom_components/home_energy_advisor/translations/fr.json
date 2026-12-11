@@ -1,0 +1,1354 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Energy Advisor",
+        "description": "Votre compteur réseau et son prix viennent ensuite, puis vos éventuelles batteries. Chaque entrée ici est facultative - ajoutez seulement celles que votre logement possède, et le calcul s'adapte.",
+        "data": {
+          "currency": "Devise",
+          "generation_entity": "Énergie produite sur place (facultatif)",
+          "house_consumption_entity": "Énergie consommée par la maison (facultatif)",
+          "battery_charging": "Comment votre batterie se charge"
+        },
+        "data_description": {
+          "currency": "Devise des capteurs de coût, par exemple EUR.",
+          "generation_entity": "Production locale cumulée - solaire, éolien, hydraulique. Laissez vide si vous ne produisez rien. Si vous avez plusieurs sources (deux chaînes d'onduleur, ou solaire plus éolien), choisissez-les toutes et elles sont additionnées. (Voir le readme pour plus d'aide)",
+          "house_consumption_entity": "Consommation totale du logement, si elle est mesurée directement.",
+          "battery_charging": "Ne compte que si vous avez une batterie, que vous ajoutez séparément ensuite. Ce choix décide si la batterie a été chargée par votre propre production, comme des panneaux solaires, ou par le réseau pendant les minutes où elle se charge alors que la maison consomme aussi du réseau, et donc ce qu'a coûté l'énergie stockée. Le premier choix compte quand même la charge depuis le réseau la nuit ou à un tarif réduit l'après-midi : ne choisissez le second que si le réseau la charge pendant que votre installation produit. En cas de doute, gardez le premier."
+        }
+      },
+      "grid_meters": {
+        "title": "Vos compteurs réseau",
+        "description": "Ces compteurs réseau sont dans votre tableau de bord Énergie, chacun avec son prix. Un compteur avec un tarif de jour et un tarif de nuit en compte deux. Cochez ceux à inclure, ou n'en cochez aucun pour saisir le vôtre. Vous pourrez ajouter, modifier ou supprimer des compteurs réseau plus tard.\n\n{export_price}",
+        "data": {
+          "grid_meters": "Compteurs réseau"
+        },
+        "data_description": {
+          "grid_meters": "Une source réseau de votre tableau de bord Énergie qui contient des frais, comme un abonnement journalier, n'est pas listée : Home Energy Advisor chiffre l'énergie que vous consommez, pas votre facture."
+        }
+      },
+      "grid_meter": {
+        "title": "Votre compteur réseau",
+        "description": "Le compteur de l'énergie que vous importez, et son prix. Un compteur avec un tarif de jour et un tarif de nuit a un registre pour chacun : saisissez-en un ici et ajoutez l'autre ensuite avec Ajouter un compteur réseau.\n\n{export_price}",
+        "data": {
+          "name": "Nom",
+          "grid_import_entity": "Énergie importée du réseau",
+          "price_entity": "Prix d'import",
+          "fixed_price": "Prix d'import fixe",
+          "grid_export_entity": "Énergie exportée vers le réseau (facultatif)"
+        },
+        "data_description": {
+          "name": "Comment ce compteur réseau apparaît dans Home Assistant.",
+          "grid_import_entity": "Énergie cumulée importée du réseau par ce compteur.",
+          "price_entity": "Le capteur ou l'entrée Nombre donnant le prix d'import actuel par kWh. Remplissez ce champ ou le prix fixe.",
+          "fixed_price": "Un prix par kWh qui ne change pas, comme sur votre facture. Remplissez ce champ ou le prix d'import.",
+          "grid_export_entity": "Énergie cumulée exportée vers le réseau ; sert à calculer quelle part de votre production vous avez consommée vous-même."
+        }
+      },
+      "batteries": {
+        "title": "Vos batteries",
+        "description": "Ces batteries sont dans votre tableau de bord Énergie. Cochez celles à inclure : chacune est reprise avec ses compteurs, et avec son niveau et sa capacité quand le tableau de bord Énergie les a. Vous pourrez ajouter, modifier ou supprimer des batteries plus tard.",
+        "data": {
+          "batteries": "Batteries"
+        },
+        "data_description": {
+          "batteries": "S'il manque le niveau ou la capacité d'une batterie, le tableau de bord Énergie est le meilleur endroit pour l'ajouter. Home Energy Advisor le reprend pour vous la prochaine fois que vous ajoutez ou modifiez la batterie."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier Home Energy Advisor",
+        "description": "Mettez à jour les entrées énergétiques du logement. Chaque entrée ici est facultative ; les compteurs réseau et les batteries se modifient séparément.\n\n{export_price}",
+        "data": {
+          "currency": "Devise",
+          "generation_entity": "Énergie produite sur place (facultatif)",
+          "house_consumption_entity": "Énergie consommée par la maison (facultatif)",
+          "battery_charging": "Comment votre batterie se charge"
+        },
+        "data_description": {
+          "currency": "Devise des capteurs de coût, par exemple EUR.",
+          "generation_entity": "Production locale cumulée - solaire, éolien, hydraulique. Laissez vide si vous ne produisez rien. Si vous avez plusieurs sources (deux chaînes d'onduleur, ou solaire plus éolien), choisissez-les toutes et elles sont additionnées. (Voir le readme pour plus d'aide)",
+          "house_consumption_entity": "Consommation totale du logement, si elle est mesurée directement.",
+          "battery_charging": "Ne compte que si vous avez une batterie, qui se modifie séparément. Ce choix décide si la batterie a été chargée par votre propre production, comme des panneaux solaires, ou par le réseau pendant les minutes où elle se charge alors que la maison consomme aussi du réseau, et donc ce qu'a coûté l'énergie stockée. Le premier choix compte quand même la charge depuis le réseau la nuit ou à un tarif réduit l'après-midi : ne choisissez le second que si le réseau la charge pendant que votre installation produit. En cas de doute, gardez le premier."
+        }
+      }
+    },
+    "error": {
+      "house_not_total_increasing": "Ceci doit être un compteur cumulatif croissant. Un capteur net ou de mesure serait mal interprété ici, et comme les coûts sont répartis proportionnellement, une seule entrée erronée au niveau de la maison fausse le chiffre de chaque appareil.",
+      "unit_not_energy": "Ce capteur utilise une unité que Home Energy Advisor ne sait pas compter. Il fonctionne avec toutes les unités d'énergie de Home Assistant, comme kWh, Wh et MWh, et convertit de l'une à l'autre, donc n'importe laquelle convient, et un mélange aussi. Une unité qui n'est pas de l'énergie, comme le kW, n'est pas comptée plutôt que devinée, et cette entrée ne contribuerait alors à rien.",
+      "battery_not_countable": "L'une de ces batteries a un compteur que Home Energy Advisor ne sait pas compter : il doit s'agir d'un compteur cumulatif croissant dans une unité d'énergie comme le kWh. Laissez cette batterie décochée et ajoutez-la ensuite avec Ajouter une batterie, où vous pourrez choisir un autre compteur.",
+      "grid_meter_not_countable": "L'un de ces compteurs réseau a un compteur que Home Energy Advisor ne sait pas compter : il doit s'agir d'un compteur cumulatif croissant dans une unité d'énergie comme le kWh. Laissez-le décoché et ajoutez-le ensuite avec Ajouter un compteur réseau, où vous pourrez choisir un autre compteur, ou n'en cochez aucun pour saisir le vôtre maintenant.",
+      "select_one_price": "Remplissez le prix d'import ou le prix d'import fixe, pas les deux et pas aucun.",
+      "grid_export_not_countable": "Sans compteur de consommation de la maison, les compteurs d'export de vos compteurs réseau sont lus aussi, et l'un d'eux ne peut pas être compté : il doit s'agir d'un compteur cumulatif croissant dans une unité d'énergie comme le kWh. Gardez un compteur de consommation de la maison, ou modifiez d'abord ce compteur réseau."
+    },
+    "abort": {
+      "single_instance_allowed": "Home Energy Advisor est déjà configuré ; une seule instance suffit."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Energy Advisor",
+        "menu_options": {
+          "cycles": "Totaux par cycle",
+          "cost_bounds": "Fourchette de coût par appareil",
+          "discover_devices": "Découvrir des appareils à suivre",
+          "clear_period": "Effacer les chiffres d'une période",
+          "reset_totals": "Remettre tous les totaux à zéro"
+        }
+      },
+      "clear_period": {
+        "title": "Effacer les chiffres d'une période",
+        "description": "Choisissez une période dont les chiffres sont faux, par exemple quand un compteur a mal fonctionné ou après avoir supprimé des appareils. Tous les chiffres de cette période sont effacés : énergie, coûts et économies de chaque appareil, du reste Non suivi, de la batterie et de toute la maison. Les heures sont effacées en entier, donc le début recule à son heure et la fin avance à l'heure suivante. La période doit être terminée. Vous verrez ce qui sera supprimé avant que rien ne change.",
+        "data": {
+          "start": "Du",
+          "end": "Au"
+        }
+      },
+      "clear_period_confirm": {
+        "title": "Effacer du {start} au {end} ?",
+        "description": "Pour toute la maison, ceci supprime **{energy}** d'énergie consommée, **{cost}** de coût et **{savings}** d'économies, ainsi que les chiffres de chaque appareil, du reste Non suivi et de la batterie sur la même période.\n\nL'historique de la période est effacé, et chaque période ultérieure est abaissée en conséquence, de sorte que le tableau de bord et la comparaison des offres ne la comptent plus. Les totaux cumulés en argent, comme le coût et les économies à ce jour, sont abaissés des mêmes montants. Pas les totaux cumulés en énergie : Home Assistant ne laisse un compteur d'énergie que monter, donc ils gardent la période. Leur historique est tout de même effacé.\n\nLes totaux journaliers et mensuels montrent le changement dans l'heure où vous l'effacez, pas dans la période elle-même. **Ceci est irréversible.** Validez pour effacer, ou revenez en arrière pour tout laisser tel quel."
+      },
+      "cost_bounds": {
+        "title": "Fourchette de coût par appareil",
+        "description": "Un appareil qui transmet son énergie une fois par heure a consommé cette énergie quelque part dans l'heure, et rien dans les données ne dit où - son coût ne peut donc être connu qu'à une fourchette près. La fourchette de toute la maison est toujours publiée. Activez ceci pour la publier aussi pour chaque appareil suivi, ce qui montre quels appareils vous pouvez chiffrer avec confiance et lesquels demandent un meilleur comptage. Cela ajoute deux capteurs enregistrés par appareil.",
+        "data": {
+          "device_cost_bounds": "Publier une fourchette de coût pour chaque appareil"
+        }
+      },
+      "cycles": {
+        "title": "Totaux par cycle",
+        "description": "Des totaux par période sous forme de capteurs à part, pour les automatisations, les modèles et vos propres cartes. Le tableau de bord n'en a pas besoin : ses cartes lisent les statistiques à long terme et peuvent répondre pour n'importe quelle plage de dates sans eux. Chaque cycle activé crée trois entrées par appareil, donc une maison avec vingt appareils en gagne une soixantaine. En désactiver un supprime ces entrées et l'historique enregistré avec elles.",
+        "data": {
+          "cycle_daily": "Totaux journaliers",
+          "cycle_monthly": "Totaux mensuels",
+          "cycle_weekly": "Totaux hebdomadaires",
+          "cycle_quarterly": "Totaux trimestriels",
+          "cycle_yearly": "Totaux annuels"
+        }
+      },
+      "discover_devices": {
+        "title": "Découvrir des appareils à suivre",
+        "description": "Les appareils listés dans votre tableau de bord Énergie viennent en premier, déjà cochés : décochez ceux que vous ne voulez pas. En dessous se trouvent d'autres capteurs d'énergie et de puissance pas encore suivis. Les suggestions marquées « n'est peut-être pas un appareil » n'en sont souvent pas - une batterie de téléphone, une prévision - donc n'ajoutez que ce que vous reconnaissez.{not_offered}",
+        "data": {
+          "energy_dashboard_devices": "Depuis votre tableau de bord Énergie",
+          "discovered_devices": "Autres capteurs trouvés"
+        }
+      },
+      "reset_totals": {
+        "title": "Remettre tous les totaux à zéro",
+        "description": "Ceci repart de zéro pour chaque chiffre : énergie, coûts et économies de chaque appareil, du reste Non suivi et de toute la maison, ainsi que leurs totaux journaliers et mensuels. L'historique enregistré derrière eux est aussi effacé, donc les périodes passées ne peuvent plus être consultées. **Ceci est irréversible.** Vos appareils et réglages ne sont pas touchés, ni aucune entrée que vous avez créée vous-même. Validez pour remettre à zéro, ou revenez en arrière pour tout laisser tel quel."
+      }
+    },
+    "error": {
+      "clear_period_order": "La fin doit venir après le début.",
+      "clear_period_unfinished": "La période doit être terminée. Choisissez une fin au plus tard au début de l'heure en cours."
+    },
+    "abort": {
+      "no_candidates": "Aucun capteur d'énergie ou de puissance non suivi n'a été trouvé à ajouter.{not_offered}",
+      "reset_totals_done": "Tous les totaux ont été remis à zéro. Le calcul reprend à partir de maintenant.",
+      "clear_period_done": "La période a été effacée. Le calcul continue comme avant."
+    }
+  },
+  "config_subentries": {
+    "bill": {
+      "initiate_flow": {
+        "user": "Ajouter une facture",
+        "reconfigure": "Vérifier la facture"
+      },
+      "entry_type": "Facture",
+      "step": {
+        "figures": {
+          "title": "Vérifier une facture",
+          "description": "Saisissez les chiffres de la facture tels qu'elle les imprime, pour les vérifier par rapport à ce que Home Energy Advisor a facturé pour les mêmes jours. L'énergie de chaque période se saisit à l'écran suivant, et les frais fixes, l'énergie et les taxes doivent donner le total.",
+          "data": {
+            "first_day": "Premier jour facturé",
+            "days_charged": "Jours facturés",
+            "fixed_charges": "Frais fixes",
+            "taxes": "Taxes en pourcentage",
+            "total": "Total",
+            "export_credit": "Crédit d'export (facultatif)",
+            "export_kwh": "Export, kWh (facultatif)"
+          },
+          "data_description": {
+            "first_day": "Le premier jour facturé.",
+            "days_charged": "Combien de jours sont facturés, tel qu'imprimé, par exemple 30.",
+            "fixed_charges": "Tous les frais qui ne sont pas par kWh, comme l'abonnement, la puissance souscrite ou la location du compteur, avant taxes en pourcentage. Retirez tout crédit fixe, ce qui peut le faire passer sous zéro.",
+            "taxes": "Le montant des taxes en pourcentage de la facture, comme la TVA. Une taxe facturée par kWh va avec l'énergie.",
+            "total": "Le total de la facture taxes comprises, pour vérifier les autres chiffres. Laissez de côté tout crédit d'export, et tout crédit retiré après le total, comme un crédit utilisé.",
+            "export_credit": "Ce que l'export de ces jours a rapporté, où qu'il soit imprimé : certaines factures le paient un mois plus tard. Laissez vide si la facture montre seulement un solde créditeur utilisé.",
+            "export_kwh": "L'énergie payée par ce crédit, si la facture l'indique."
+          }
+        },
+        "lines": {
+          "title": "L'énergie de chaque période",
+          "description": "Les kWh et le montant de chaque période tarifaire avant taxes en pourcentage, toute taxe par kWh comprise. Les périodes sont celles des offres que vous aviez ces jours-là : {periods}. Si la facture est divisée en sections, à un changement de prix ou d'offre, additionnez les lignes de chaque période. Laissez les kWh vides si la facture ne les donne pas.",
+          "data": {
+            "lines": "Périodes"
+          }
+        },
+        "result": {
+          "title": "La facture, vérifiée",
+          "description": "{check}\n\nUne énergie à 3 % près reste dans l'écart habituel entre deux compteurs. Un prix ou un coût fixe journalier décalé de plus de 1 % mérite d'être corrigé là où il est défini : votre capteur de prix ou votre offre. Enregistrez pour garder la facture, et rouvrez-la pour la vérifier après une correction."
+        },
+        "reconfigure": {
+          "title": "La facture, vérifiée",
+          "description": "{check}",
+          "menu_options": {
+            "figures": "Corriger ses chiffres",
+            "done": "Terminé"
+          }
+        }
+      },
+      "error": {
+        "bill_unknown_period": "Nommez chaque ligne d'après l'une des périodes : {periods}.",
+        "bill_does_not_add_up": "Les frais fixes, les périodes et les taxes donnent {parts}, mais le total est {total}. Vérifiez chaque chiffre par rapport à la facture.",
+        "bill_nothing_to_check": "Les frais fixes et les périodes ne donnent rien avant taxes, donc il n'y a rien à vérifier. Vérifiez les frais fixes, et que chaque période a son montant."
+      },
+      "abort": {
+        "bill_checked": "Facture vérifiée.",
+        "reconfigure_successful": "Les chiffres de la facture sont corrigés."
+      }
+    },
+    "grid": {
+      "initiate_flow": {
+        "user": "Ajouter un compteur réseau",
+        "reconfigure": "Modifier le compteur réseau"
+      },
+      "entry_type": "Compteur réseau",
+      "step": {
+        "user": {
+          "title": "Ajouter un compteur réseau",
+          "description": "Les mêmes informations que votre tableau de bord Énergie contient pour une source réseau. Un compteur avec un tarif de jour et un tarif de nuit a un registre pour chacun : ajoutez chacun comme son propre compteur réseau, avec son propre prix. Une source réseau de votre tableau de bord Énergie pas encore ajoutée est préremplie pour vous.\n\n{export_price}",
+          "data": {
+            "name": "Nom",
+            "grid_import_entity": "Énergie importée du réseau",
+            "price_entity": "Prix d'import",
+            "fixed_price": "Prix d'import fixe",
+            "grid_export_entity": "Énergie exportée vers le réseau (facultatif)"
+          },
+          "data_description": {
+            "name": "Comment ce compteur réseau apparaît dans Home Assistant.",
+            "grid_import_entity": "Énergie cumulée importée du réseau par ce compteur.",
+            "price_entity": "Le capteur ou l'entrée Nombre donnant le prix d'import actuel par kWh. Remplissez ce champ ou le prix fixe.",
+            "fixed_price": "Un prix par kWh qui ne change pas, comme sur votre facture. Remplissez ce champ ou le prix d'import.",
+            "grid_export_entity": "Énergie cumulée exportée vers le réseau ; sert à calculer quelle part de votre production vous avez consommée vous-même."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier le compteur réseau",
+          "description": "Changez le nom, les compteurs ou le prix du compteur réseau.\n\n{export_price}",
+          "data": {
+            "name": "Nom",
+            "grid_import_entity": "Énergie importée du réseau",
+            "price_entity": "Prix d'import",
+            "fixed_price": "Prix d'import fixe",
+            "grid_export_entity": "Énergie exportée vers le réseau (facultatif)"
+          },
+          "data_description": {
+            "name": "Comment ce compteur réseau apparaît dans Home Assistant.",
+            "grid_import_entity": "Énergie cumulée importée du réseau par ce compteur.",
+            "price_entity": "Le capteur ou l'entrée Nombre donnant le prix d'import actuel par kWh. Remplissez ce champ ou le prix fixe.",
+            "fixed_price": "Un prix par kWh qui ne change pas, comme sur votre facture. Remplissez ce champ ou le prix d'import.",
+            "grid_export_entity": "Énergie cumulée exportée vers le réseau ; sert à calculer quelle part de votre production vous avez consommée vous-même."
+          }
+        }
+      },
+      "error": {
+        "house_not_total_increasing": "Ceci doit être un compteur cumulatif croissant. Un capteur net ou de mesure serait mal interprété ici, et comme les coûts sont répartis proportionnellement, un seul compteur réseau erroné fausse le chiffre de chaque appareil.",
+        "unit_not_energy": "Ce capteur utilise une unité que Home Energy Advisor ne sait pas compter. Il fonctionne avec toutes les unités d'énergie de Home Assistant, comme kWh, Wh et MWh, et convertit de l'une à l'autre, donc n'importe laquelle convient, et un mélange aussi. Une unité qui n'est pas de l'énergie, comme le kW, n'est pas comptée plutôt que devinée.",
+        "select_one_price": "Remplissez le prix d'import ou le prix d'import fixe, pas les deux et pas aucun."
+      }
+    },
+    "battery": {
+      "initiate_flow": {
+        "user": "Ajouter une batterie",
+        "reconfigure": "Modifier la batterie"
+      },
+      "entry_type": "Batterie",
+      "step": {
+        "user": {
+          "title": "Ajouter une batterie",
+          "description": "Les mêmes informations que votre tableau de bord Énergie contient pour une batterie. Une batterie de votre tableau de bord Énergie pas encore ajoutée est préremplie pour vous.",
+          "data": {
+            "name": "Nom",
+            "battery_charge_entity": "Énergie chargée dans la batterie",
+            "battery_discharge_entity": "Énergie déchargée de la batterie",
+            "battery_soc_entity": "Niveau de la batterie (facultatif)",
+            "battery_capacity_kwh": "Capacité utile de la batterie (facultatif)",
+            "battery_capacity_entity": "Capteur de capacité utile de la batterie (facultatif)"
+          },
+          "data_description": {
+            "name": "Comment cette batterie apparaît dans Home Assistant.",
+            "battery_charge_entity": "Énergie cumulée chargée dans la batterie.",
+            "battery_discharge_entity": "Énergie cumulée déchargée de la batterie - toute, y compris celle partie vers le réseau plutôt que vers la maison.",
+            "battery_soc_entity": "Le niveau de remplissage de la batterie, en pourcentage. Avec la capacité ci-dessous, il permet de corriger le coût stocké d'après ce que la batterie contient réellement. S'il manque dans votre tableau de bord Énergie, c'est le meilleur endroit pour l'ajouter.",
+            "battery_capacity_kwh": "Ce que la batterie contient une fois pleine, en kWh. Nécessaire avec le niveau ci-dessus, sauf si vous choisissez un capteur de capacité ci-dessous.",
+            "battery_capacity_entity": "Un capteur publiant la capacité utile calculée par le système de votre batterie, qui suit la batterie à mesure qu'elle vieillit. Utilisé à la place de la capacité ci-dessus chaque fois qu'il répond."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier la batterie",
+          "description": "Changez le nom, les compteurs, le niveau ou la capacité de la batterie.",
+          "data": {
+            "name": "Nom",
+            "battery_charge_entity": "Énergie chargée dans la batterie",
+            "battery_discharge_entity": "Énergie déchargée de la batterie",
+            "battery_soc_entity": "Niveau de la batterie (facultatif)",
+            "battery_capacity_kwh": "Capacité utile de la batterie (facultatif)",
+            "battery_capacity_entity": "Capteur de capacité utile de la batterie (facultatif)"
+          },
+          "data_description": {
+            "name": "Comment cette batterie apparaît dans Home Assistant.",
+            "battery_charge_entity": "Énergie cumulée chargée dans la batterie.",
+            "battery_discharge_entity": "Énergie cumulée déchargée de la batterie - toute, y compris celle partie vers le réseau plutôt que vers la maison.",
+            "battery_soc_entity": "Le niveau de remplissage de la batterie, en pourcentage. Avec la capacité ci-dessous, il permet de corriger le coût stocké d'après ce que la batterie contient réellement.",
+            "battery_capacity_kwh": "Ce que la batterie contient une fois pleine, en kWh. Nécessaire avec le niveau ci-dessus, sauf si vous choisissez un capteur de capacité ci-dessous.",
+            "battery_capacity_entity": "Un capteur publiant la capacité utile calculée par le système de votre batterie, qui suit la batterie à mesure qu'elle vieillit. Utilisé à la place de la capacité ci-dessus chaque fois qu'il répond."
+          }
+        }
+      },
+      "error": {
+        "house_not_total_increasing": "Ceci doit être un compteur cumulatif croissant. Un capteur net ou de mesure serait mal interprété ici, et comme les coûts sont répartis proportionnellement, un seul compteur de batterie erroné fausse le chiffre de chaque appareil.",
+        "unit_not_energy": "Ce capteur utilise une unité que Home Energy Advisor ne sait pas compter. Il fonctionne avec toutes les unités d'énergie de Home Assistant, comme kWh, Wh et MWh, et convertit de l'une à l'autre, donc n'importe laquelle convient, et un mélange aussi. Une unité qui n'est pas de l'énergie, comme le kW, n'est pas comptée plutôt que devinée.",
+        "capacity_needed": "Un niveau de batterie est un pourcentage, il lui faut donc la capacité dont il est le pourcentage. Ajoutez la capacité en kWh ou choisissez un capteur de capacité, ou laissez le niveau vide.",
+        "capacity_not_kwh": "Ceci est en kWh, et aucune batterie domestique ne contient autant, c'est donc probablement en wattheures. Une batterie de 1500 Wh fait 1,5 kWh."
+      }
+    },
+    "plan": {
+      "initiate_flow": {
+        "user": "Ajouter une offre tarifaire",
+        "reconfigure": "Modifier l'offre tarifaire"
+      },
+      "entry_type": "Offre tarifaire",
+      "step": {
+        "user": {
+          "title": "Ajouter une offre tarifaire",
+          "description": "Partez d'une copie d'une offre déjà saisie, quand la nouvelle a les mêmes plages horaires et ne diffère que par les prix. Ou partez de rien et saisissez ses plages une par une.",
+          "data": {
+            "start_from": "Partir de"
+          }
+        },
+        "details": {
+          "title": "Ajouter une offre tarifaire",
+          "description": "Une offre à comparer, ou celle que vous avez. Nommez ses prix comme l'offre le fait, par exemple heures pleines et heures creuses, puis saisissez ses plages horaires une par une, chacune à l'un de ces prix. Chaque offre est chiffrée d'après l'électricité que vous avez réellement importée et exportée, donc saisissez les prix de façon cohérente : tous taxes comprises ou tous hors taxes.",
+          "data": {
+            "name": "Nom",
+            "daily_charge": "Coût fixe journalier",
+            "demand_charge_entity": "Frais de puissance depuis un capteur",
+            "plan_export_price": "Prix d'export",
+            "plan_export_allowance": "Quota d'export (facultatif)",
+            "plan_export_price_after": "Prix d'export au-delà du quota (facultatif)",
+            "export_price_entity": "Prix d'export du marché (facultatif)",
+            "export_price_add": "Ajouté au prix d'export du marché (facultatif)",
+            "export_price_multiply": "Prix d'export du marché multiplié par (facultatif)",
+            "plan_export_cap": "Rémunération de l'export",
+            "holiday_calendar": "Calendrier des jours fériés (facultatif)",
+            "import_price_entity": "Prix d'import du marché (facultatif)",
+            "import_price_add": "Ajouté au prix d'import du marché (facultatif)",
+            "import_price_multiply": "Prix d'import du marché multiplié par (facultatif)",
+            "prices": "Prix",
+            "archived": "Archivée",
+            "plan_without_installation": "L'offre que j'aurais sans mon installation"
+          },
+          "data_description": {
+            "name": "Comment cette offre apparaît sur la carte de comparaison.",
+            "daily_charge": "Ce que l'offre facture par jour quelle que soit votre consommation, comme un abonnement ou une puissance souscrite.",
+            "demand_charge_entity": "Facultatif. Un capteur donnant, par jour, des frais sur votre pointe mesurée, comme des frais de puissance ou de capacité, calculés par un modèle ou une autre intégration. Ils sont listés à part du coût fixe journalier, et tout acheter au réseau porte les mêmes frais. Des frais fixés par votre gestionnaire de réseau sont les mêmes pour toutes les offres, donnez-les donc à chacune, sinon celles qui ne les ont pas paraissent moins chères.",
+            "plan_export_price": "Ce que l'offre paie par kWh exporté, sauf si un prix dit autrement.",
+            "plan_export_allowance": "Si l'offre ne paie son prix d'export que sur les premiers kWh exportés chaque jour, combien de kWh. Laissez vide si elle le paie sur tout l'export.",
+            "plan_export_price_after": "Ce que l'offre paie par kWh exporté au-delà du quota dans une journée. Saisissez-le avec le quota.",
+            "export_price_entity": "Un capteur donnant le prix de rachat du marché par kWh. Avec lui, l'export est crédité à ce prix plutôt qu'au prix d'export de l'offre.",
+            "export_price_add": "Pour un prix de rachat de gros, comme celui de Nord Pool : ce que l'offre ajoute par kWh, généralement des frais négatifs. Laissez vide si le capteur donne déjà ce qui vous est payé.",
+            "export_price_multiply": "Pour un prix de rachat de gros : par quoi le prix et le montant ajouté sont multipliés, le cas échéant, comme 1,21 pour 21 % de TVA.",
+            "plan_export_cap": "Si l'offre paie tout l'export, ou seulement jusqu'au coût de l'énergie de chaque mois, comme beaucoup d'offres. Les coûts fixes journaliers ne sont jamais compensés. Avec l'excédent reporté, ce qui n'est pas payé compense l'énergie du mois suivant.",
+            "holiday_calendar": "Un calendrier dont les événements sur une journée entière sont des jours fériés, comme celui de l'intégration Holiday. Ces jours sont chiffrés aux plages de l'offre pour les jours fériés, comme week-ends et jours fériés.",
+            "import_price_entity": "Un capteur donnant le prix du marché par kWh, comme celui d'Amber, Localvolts ou Flow Power. Avec lui, chaque intervalle est facturé au prix du marché, donc l'offre n'a besoin ni de prix ni de plages à elle.",
+            "import_price_add": "Pour un prix de gros, comme celui de Nord Pool, EnergyZero ou easyEnergy : ce que l'offre ajoute par kWh avant TVA, comme la taxe sur l'énergie et la marge du fournisseur. Laissez vide si le capteur donne déjà le prix que vous payez, comme Amber, PVPC, Tibber et Octopus.",
+            "import_price_multiply": "Pour un prix de gros : par quoi le prix et le montant ajouté sont multipliés, comme 1,21 pour 21 % de TVA.",
+            "prices": "Chaque prix facturé par l'offre, nommé comme l'offre le nomme, par kWh dans votre devise : 0,4371 et non 43,71 centimes. Un prix peut payer son propre prix d'export aux heures où il s'applique, si l'offre paie davantage alors, et un quota d'export si elle ne paie ce prix que sur les premiers kWh exportés chaque jour à ces heures ; au-delà, l'export rapporte le prix d'export de l'offre. Laissez la liste vide pour une offre qui importe à un prix du marché.",
+            "archived": "Retirer cette offre de la comparaison, pour limiter le tableau aux offres que vous étudiez. Elle chiffre toujours les jours où vous l'aviez.",
+            "plan_without_installation": "Cochez l'offre que vous choisiriez sans production ni batterie. Ce que votre installation vous a fait économiser est mesuré par rapport à elle : tout acheter au réseau avec cette offre, moins ce que vous avez payé. Une seule offre peut être cochée : la cocher ici la décoche sur toute autre."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier l'offre tarifaire",
+          "description": "Changez les informations et les prix de l'offre. Un prix renommé garde ses plages ; un prix supprimé emporte ses plages avec lui. Les plages viennent ensuite.",
+          "data": {
+            "name": "Nom",
+            "daily_charge": "Coût fixe journalier",
+            "demand_charge_entity": "Frais de puissance depuis un capteur",
+            "plan_export_price": "Prix d'export",
+            "plan_export_allowance": "Quota d'export (facultatif)",
+            "plan_export_price_after": "Prix d'export au-delà du quota (facultatif)",
+            "export_price_entity": "Prix d'export du marché (facultatif)",
+            "export_price_add": "Ajouté au prix d'export du marché (facultatif)",
+            "export_price_multiply": "Prix d'export du marché multiplié par (facultatif)",
+            "plan_export_cap": "Rémunération de l'export",
+            "holiday_calendar": "Calendrier des jours fériés (facultatif)",
+            "import_price_entity": "Prix d'import du marché (facultatif)",
+            "import_price_add": "Ajouté au prix d'import du marché (facultatif)",
+            "import_price_multiply": "Prix d'import du marché multiplié par (facultatif)",
+            "prices": "Prix",
+            "archived": "Archivée",
+            "plan_without_installation": "L'offre que j'aurais sans mon installation"
+          },
+          "data_description": {
+            "name": "Comment cette offre apparaît sur la carte de comparaison.",
+            "daily_charge": "Ce que l'offre facture par jour quelle que soit votre consommation, comme un abonnement ou une puissance souscrite.",
+            "demand_charge_entity": "Facultatif. Un capteur donnant, par jour, des frais sur votre pointe mesurée, comme des frais de puissance ou de capacité, calculés par un modèle ou une autre intégration. Ils sont listés à part du coût fixe journalier, et tout acheter au réseau porte les mêmes frais. Des frais fixés par votre gestionnaire de réseau sont les mêmes pour toutes les offres, donnez-les donc à chacune, sinon celles qui ne les ont pas paraissent moins chères.",
+            "plan_export_price": "Ce que l'offre paie par kWh exporté, sauf si un prix dit autrement.",
+            "plan_export_allowance": "Si l'offre ne paie son prix d'export que sur les premiers kWh exportés chaque jour, combien de kWh. Laissez vide si elle le paie sur tout l'export.",
+            "plan_export_price_after": "Ce que l'offre paie par kWh exporté au-delà du quota dans une journée. Saisissez-le avec le quota.",
+            "export_price_entity": "Un capteur donnant le prix de rachat du marché par kWh. Avec lui, l'export est crédité à ce prix plutôt qu'au prix d'export de l'offre.",
+            "export_price_add": "Pour un prix de rachat de gros, comme celui de Nord Pool : ce que l'offre ajoute par kWh, généralement des frais négatifs. Laissez vide si le capteur donne déjà ce qui vous est payé.",
+            "export_price_multiply": "Pour un prix de rachat de gros : par quoi le prix et le montant ajouté sont multipliés, le cas échéant, comme 1,21 pour 21 % de TVA.",
+            "plan_export_cap": "Si l'offre paie tout l'export, ou seulement jusqu'au coût de l'énergie de chaque mois, comme beaucoup d'offres. Les coûts fixes journaliers ne sont jamais compensés. Avec l'excédent reporté, ce qui n'est pas payé compense l'énergie du mois suivant.",
+            "holiday_calendar": "Un calendrier dont les événements sur une journée entière sont des jours fériés, comme celui de l'intégration Holiday. Ces jours sont chiffrés aux plages de l'offre pour les jours fériés, comme week-ends et jours fériés.",
+            "import_price_entity": "Un capteur donnant le prix du marché par kWh, comme celui d'Amber, Localvolts ou Flow Power. Avec lui, chaque intervalle est facturé au prix du marché, donc l'offre n'a besoin ni de prix ni de plages à elle.",
+            "import_price_add": "Pour un prix de gros, comme celui de Nord Pool, EnergyZero ou easyEnergy : ce que l'offre ajoute par kWh avant TVA, comme la taxe sur l'énergie et la marge du fournisseur. Laissez vide si le capteur donne déjà le prix que vous payez, comme Amber, PVPC, Tibber et Octopus.",
+            "import_price_multiply": "Pour un prix de gros : par quoi le prix et le montant ajouté sont multipliés, comme 1,21 pour 21 % de TVA.",
+            "prices": "Chaque prix facturé par l'offre, nommé comme l'offre le nomme, par kWh dans votre devise : 0,4371 et non 43,71 centimes. Un prix peut payer son propre prix d'export aux heures où il s'applique, si l'offre paie davantage alors, et un quota d'export si elle ne paie ce prix que sur les premiers kWh exportés chaque jour à ces heures ; au-delà, l'export rapporte le prix d'export de l'offre. Laissez la liste vide pour une offre qui importe à un prix du marché.",
+            "archived": "Retirer cette offre de la comparaison, pour limiter le tableau aux offres que vous étudiez. Elle chiffre toujours les jours où vous l'aviez.",
+            "plan_without_installation": "Cochez l'offre que vous choisiriez sans production ni batterie. Ce que votre installation vous a fait économiser est mesuré par rapport à elle : tout acheter au réseau avec cette offre, moins ce que vous avez payé. Une seule offre peut être cochée : la cocher ici la décoche sur toute autre."
+          }
+        },
+        "band": {
+          "title": "Ajouter une plage horaire",
+          "description": "Certaines heures de certains jours, à l'un des prix de l'offre. Les heures suivent une horloge de 24 heures, de la première jusqu'à la seconde, donc 22 à 8 couvre la nuit et 0 à 24 la journée entière. Choisissez les jours pour les cocher un par un, par exemple le vendredi seul pour un week-end qui commence le vendredi soir.",
+          "data": {
+            "days": "Jours",
+            "start_hour": "De l'heure",
+            "end_hour": "À l'heure",
+            "price": "Prix"
+          }
+        },
+        "band_days": {
+          "title": "Choisir les jours",
+          "description": "Les jours auxquels cette plage s'applique. Cochez les jours fériés pour les chiffrer à part : si aucune plage de l'offre ne les inclut, un jour férié est chiffré comme le jour de la semaine où il tombe.",
+          "data": {
+            "days": "Jours"
+          }
+        },
+        "bands": {
+          "title": "Plages horaires",
+          "description": "Les plages saisies jusqu'ici. Décochez-en une pour la supprimer.\n\n{uncovered}",
+          "data": {
+            "keep": "Plages",
+            "action": "Suite"
+          }
+        },
+        "current": {
+          "title": "Votre offre actuelle",
+          "description": "Toutes les autres offres sont comparées à celle-ci. Ses prix sont ceux auxquels vos coûts sont calculés : le prix de chaque compteur réseau, et le prix d'export de votre tableau de bord Énergie. Un changement d'offre ne demande donc aucun changement ici : mettez à jour ces prix, et cette offre les suit.\n\nCe qu'aucun prix ne peut contenir se saisit ici. Un coût fixe journalier pris de votre tableau de bord Énergie garde celui de chaque jour ; un coût saisi s'applique à chaque période comparée, passé compris.",
+          "data": {
+            "daily_charge": "Coût fixe journalier",
+            "daily_charge_entity": "Coût fixe journalier depuis un capteur",
+            "demand_charge_entity": "Frais de puissance depuis un capteur",
+            "daily_charge_source": "Coût fixe journalier depuis votre tableau de bord Énergie",
+            "plan_export_cap": "Rémunération de l'export",
+            "provides_prices": "Fournir mes capteurs de prix à partir des offres que j'ai eues"
+          },
+          "data_description": {
+            "daily_charge": "Ce que votre offre facture par jour quelle que soit votre consommation, comme un abonnement ou une puissance souscrite.",
+            "daily_charge_entity": "Au lieu de le saisir : un capteur qui donne votre coût fixe par jour, comme le font les intégrations de certains fournisseurs. Chaque jour est facturé ce qu'il indiquait. Donnez le coût fixe journalier d'une seule façon.",
+            "demand_charge_entity": "Facultatif. Un capteur donnant, par jour, des frais sur votre pointe mesurée, comme des frais de puissance ou de capacité, calculés par un modèle ou une autre intégration. Ils sont listés à part du coût fixe journalier, et tout acheter au réseau porte les mêmes frais. Des frais fixés par votre gestionnaire de réseau sont les mêmes pour toutes les offres, donnez-les donc à chacune, sinon celles qui ne les ont pas paraissent moins chères.",
+            "daily_charge_source": "Au lieu de le saisir : si votre tableau de bord Énergie facture déjà votre abonnement comme une source réseau à part, choisissez cette source, et le coût fixe journalier de cette offre est ce que Home Assistant a enregistré pour elle. Saisissez ceci ou le coût fixe journalier, pas les deux.",
+            "plan_export_cap": "Si votre offre paie tout l'export, ou seulement jusqu'au coût de l'énergie de chaque mois. Les coûts fixes journaliers ne sont jamais compensés.",
+            "provides_prices": "Home Energy Advisor vous fournit un prix d'import, un prix d'export et leur historique, en suivant chaque offre que vous avez eue depuis le jour où elle a commencé. Faites pointer une fois votre tableau de bord Énergie et vos compteurs réseau vers eux, et un changement d'offre se résume alors à une offre ajoutée avec sa date de début."
+          }
+        },
+        "periods": {
+          "title": "Les offres que vous avez eues",
+          "description": "Là où vos capteurs de prix n'ont pas de statistiques, comme avant l'ajout d'un capteur ou tant qu'il n'avait pas de classe d'état, chaque heure est chiffrée à l'offre que vous aviez ce jour-là. Là où ils en ont, c'est ce que vous avez payé, et elles sont utilisées à la place.\n\nAjoutez chaque offre que vous avez eue avec son jour de début. Décochez-en une pour la supprimer.",
+          "data": {
+            "keep": "Offres",
+            "action": "Suite"
+          }
+        },
+        "period": {
+          "title": "Ajouter une offre que vous avez eue",
+          "description": "Seules les offres chiffrées selon l'heure sont proposées : une offre avec un quota facture selon la quantité consommée, ce qu'aucun prix horaire ne peut dire.",
+          "data": {
+            "plan": "Offre",
+            "from": "À partir du"
+          },
+          "data_description": {
+            "from": "Le jour où vous l'avez commencée. Laissez vide pour l'offre que vous aviez avant toute autre : elle couvre tout ce qui précède la suivante."
+          }
+        },
+        "carry_in": {
+          "title": "Reprendre votre ancien historique de prix",
+          "description": "Vos nouveaux capteurs de prix commencent aujourd'hui. Pour garder le passé avec eux, choisissez les capteurs de prix et l'abonnement que vous utilisiez avant : leur historique enregistré est écrit derrière les nouveaux dès qu'ils existent, seulement pour les heures antérieures à leur début. Chacun est prérempli avec ce qui vous sert de prix actuellement, donc enregistrer tel quel les reprend tous : videz ceux que vous voulez ignorer. Vous pouvez aussi le faire plus tard avec l'action Reprendre l'historique de prix.",
+          "data": {
+            "import_price_from": "Prix d'import depuis",
+            "export_price_from": "Prix d'export depuis",
+            "daily_charge_cost_from": "Coût fixe journalier depuis"
+          }
+        }
+      },
+      "error": {
+        "daily_charge_needed": "Saisissez le coût fixe journalier, choisissez un capteur qui le donne, ou choisissez la source du tableau de bord Énergie qui le facture. Une offre sans coût fixe paraîtrait moins chère que toutes celles qui en ont un.",
+        "daily_charge_one": "Donnez le coût fixe journalier d'une seule façon : saisi, depuis un capteur, ou depuis une source du tableau de bord Énergie.",
+        "band_hours": "Une plage couvre au moins une heure : les deux heures ne peuvent pas être identiques.",
+        "band_overlaps": "Cette plage couvre des heures qu'une autre plage chiffre déjà les mêmes jours. Chaque heure a un seul prix, donc changez les heures ou supprimez l'autre plage.",
+        "band_no_days": "Cochez au moins un jour.",
+        "plan_incomplete": "Certaines heures n'ont pas encore de prix. Ajoutez des plages jusqu'à couvrir chaque heure de chaque jour.",
+        "price_names": "Deux prix ont le même nom. Donnez à chacun le sien, pour qu'une plage puisse dire lequel elle facture.",
+        "no_prices": "Ajoutez au moins un prix : chaque plage facture l'un d'eux.",
+        "export_allowance": "Un quota d'export et le prix au-delà vont ensemble : saisissez les deux, ou aucun.",
+        "price_allowance": "Le quota d'export d'un prix limite son propre prix d'export, donnez donc aussi un prix d'export à ce prix, ou laissez son quota vide.",
+        "import_allowance": "Un quota d'import et le prix facturé au-delà vont ensemble : saisissez les deux, ou aucun.",
+        "import_price_after": "Au-delà d'un quota d'import, nommez un autre des prix de cette offre exactement comme il apparaît dans la liste.",
+        "market_adjustment": "Ceci ajuste un prix du marché, il lui faut donc l'entité de prix du marché qu'il ajuste. Choisissez-en une, ou laissez l'ajustement vide.",
+        "periods_one_always": "Une seule offre peut rester sans date de début : elle couvre tout ce qui précède la suivante.",
+        "periods_same_day": "Deux offres ne peuvent pas commencer le même jour. Changez l'une des dates.",
+        "archived_feeds_prices": "C'est l'offre qui alimente vos capteurs de prix aujourd'hui, elle ne peut donc pas être archivée. Passez d'abord à une autre offre, sous Les offres que vous avez eues dans les réglages de votre offre actuelle."
+      }
+    },
+    "device": {
+      "initiate_flow": {
+        "user": "Ajouter un appareil",
+        "reconfigure": "Modifier l'appareil"
+      },
+      "entry_type": "Appareil",
+      "step": {
+        "user": {
+          "title": "Ajouter un appareil suivi",
+          "description": "Nommez l'appareil et choisissez le seul capteur qui le mesure - un compteur d'énergie, ou un capteur de puissance.",
+          "data": {
+            "name": "Nom",
+            "energy_entity": "Capteur d'énergie",
+            "power_entity": "Capteur de puissance"
+          },
+          "data_description": {
+            "name": "Comment cet appareil apparaît dans Home Assistant.",
+            "energy_entity": "Un capteur d'énergie cumulée pour cet appareil.",
+            "power_entity": "Un capteur de puissance ; son énergie est calculée automatiquement."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier l'appareil",
+          "description": "Changez le nom de l'appareil ou le capteur qui le mesure.",
+          "data": {
+            "name": "Nom",
+            "energy_entity": "Capteur d'énergie",
+            "power_entity": "Capteur de puissance"
+          },
+          "data_description": {
+            "name": "Comment cet appareil apparaît dans Home Assistant.",
+            "energy_entity": "Un capteur d'énergie cumulée pour cet appareil.",
+            "power_entity": "Un capteur de puissance ; son énergie est calculée automatiquement."
+          }
+        }
+      },
+      "error": {
+        "select_one_sensor": "Choisissez exactement un : un capteur d'énergie ou un capteur de puissance, pas les deux.",
+        "energy_not_total_increasing": "Ce capteur d'énergie doit être un compteur cumulatif croissant. Un capteur net ou de mesure serait pris pour de la consommation et gonflerait le coût.",
+        "power_not_measurement": "Ce capteur de puissance doit donner une mesure instantanée. Un capteur de total ne peut pas être intégré correctement en énergie.",
+        "unit_not_energy": "Ce capteur utilise une unité que Home Energy Advisor ne sait pas compter. Il fonctionne avec toutes les unités d'énergie de Home Assistant, comme kWh, Wh et MWh, et convertit de l'une à l'autre, donc n'importe laquelle convient. Une unité qui n'est pas de l'énergie, comme le kW, n'est pas comptée plutôt que devinée, et cet appareil resterait alors à zéro."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "energy_used": {
+        "name": "Énergie consommée"
+      },
+      "actual_cost": {
+        "name": "Coût réel"
+      },
+      "cost_at_grid_price": {
+        "name": "Coût au prix du réseau"
+      },
+      "cost_savings": {
+        "name": "Économies"
+      },
+      "forgone_export": {
+        "name": "Export non réalisé"
+      },
+      "energy_from_grid": {
+        "name": "Énergie du réseau"
+      },
+      "energy_from_generation": {
+        "name": "Énergie de la production"
+      },
+      "energy_from_battery": {
+        "name": "Énergie de la batterie"
+      },
+      "energy_from_battery_solar": {
+        "name": "Énergie de la batterie (solaire)"
+      },
+      "devices": {
+        "name": "Appareils"
+      },
+      "unreconciled_energy": {
+        "name": "Énergie non rapprochée"
+      },
+      "last_reading": {
+        "name": "Dernier relevé"
+      },
+      "battery_savings": {
+        "name": "Économies de la batterie"
+      },
+      "lowest_possible_cost": {
+        "name": "Coût le plus bas possible"
+      },
+      "highest_possible_cost": {
+        "name": "Coût le plus haut possible"
+      },
+      "current_plan_import_price": {
+        "name": "Prix d'import"
+      },
+      "current_plan_export_price": {
+        "name": "Prix d'export"
+      },
+      "current_plan_daily_charge_cost": {
+        "name": "Coût fixe journalier"
+      },
+      "current_plan_daily_charge_meter": {
+        "name": "Compteur du coût fixe journalier"
+      },
+      "current_plan_export_compensation": {
+        "name": "Rémunération de l'export"
+      }
+    }
+  },
+  "device": {
+    "untracked": {
+      "name": "Appareils non suivis"
+    },
+    "whole_home": {
+      "name": "Toute la maison"
+    },
+    "battery": {
+      "name": "Pertes de la batterie"
+    },
+    "battery_share": {
+      "name": "Pertes de la batterie ({battery})"
+    },
+    "hub": {
+      "name": "Home Energy Advisor"
+    }
+  },
+  "selector": {
+    "bill_line": {
+      "fields": {
+        "name": {
+          "name": "Période"
+        },
+        "kwh": {
+          "name": "kWh (facultatif)"
+        },
+        "amount": {
+          "name": "Montant avant taxes en pourcentage"
+        }
+      }
+    },
+    "days": {
+      "options": {
+        "weekdays": "Jours de semaine",
+        "rest_days": "Week-ends et jours fériés",
+        "every_day": "Tous les jours",
+        "chosen": "Choisir les jours"
+      }
+    },
+    "band_day": {
+      "options": {
+        "monday": "Lundi",
+        "tuesday": "Mardi",
+        "wednesday": "Mercredi",
+        "thursday": "Jeudi",
+        "friday": "Vendredi",
+        "saturday": "Samedi",
+        "sunday": "Dimanche",
+        "holiday": "Jours fériés"
+      }
+    },
+    "plan_export_cap": {
+      "options": {
+        "none": "Payé en totalité",
+        "monthly": "Plafonné au coût de l'énergie de chaque mois",
+        "carried": "Plafonné, l'excédent reporté au mois suivant"
+      }
+    },
+    "plan_action": {
+      "options": {
+        "add_band": "Ajouter une autre plage",
+        "prices": "Revenir aux prix",
+        "save": "Enregistrer l'offre"
+      }
+    },
+    "battery_charging": {
+      "options": {
+        "spare_solar": "Surtout avec la production dont la maison n'a pas besoin, comme le surplus solaire (la plupart des batteries)",
+        "grid_too": "Depuis le réseau pendant que vous produisez, par un optimiseur ou une charge forcée",
+        "solar_only": "Uniquement avec votre propre production - la charge depuis le réseau est désactivée"
+      }
+    },
+    "plan_price": {
+      "fields": {
+        "name": {
+          "name": "Nom"
+        },
+        "import_price": {
+          "name": "Prix d'import"
+        },
+        "band_export_price": {
+          "name": "Prix d'export (facultatif)"
+        },
+        "band_export_allowance": {
+          "name": "Quota d'export, kWh par jour (facultatif)"
+        },
+        "band_import_allowance": {
+          "name": "Quota d'import, kWh (facultatif)"
+        },
+        "band_import_allowance_period": {
+          "name": "Durée du quota d'import"
+        },
+        "band_import_price_after": {
+          "name": "Au-delà du quota d'import, facturer le prix nommé (facultatif)"
+        }
+      }
+    },
+    "period_action": {
+      "options": {
+        "add_period": "Ajouter une offre que vous avez eue",
+        "save": "Enregistrer"
+      }
+    }
+  },
+  "issues": {
+    "source_removed": {
+      "title": "Une entrée énergétique n'est plus disponible",
+      "description": "Home Energy Advisor ne trouve plus `{entity_id}`, dont il a besoin pour calculer les coûts - l'entité a peut-être été supprimée ou renommée. Modifiez l'intégration (ou l'appareil) pour sélectionner à nouveau le capteur, afin que vos chiffres restent justes."
+    },
+    "source_unavailable": {
+      "title": "Une entrée énergétique est indisponible depuis plus d'une heure",
+      "description": "`{entity_id}` est indisponible depuis plus d'une heure. Home Energy Advisor continue ses calculs, mais l'énergie et le coût qu'il aurait mesurés pendant la panne du capteur manquent. Vérifiez l'appareil ou l'intégration qui fournit `{entity_id}`."
+    },
+    "price_unavailable": {
+      "title": "Le prix d'import est indisponible depuis plus d'une heure",
+      "description": "Le capteur de prix `{entity_id}` est indisponible depuis plus d'une heure. Home Energy Advisor continue de chiffrer l'énergie au dernier prix qu'il a vu, donc les coûts de cette période peuvent être inexacts. Vérifiez l'intégration tarifaire qui fournit le prix."
+    },
+    "source_never_reported": {
+      "title": "{name} est suivi par un capteur qui n'a jamais rien transmis",
+      "description": "`{entity_id}` n'a pas produit un seul relevé depuis que Home Energy Advisor le surveille, et il n'y en a aucun dans l'historique enregistré non plus. Ce n'est pas un appareil simplement éteint - il montrerait encore son dernier relevé. Tant que ce n'est pas corrigé, l'énergie et le coût de {name} restent à zéro et sa part de la facture est comptée sous Non suivi. Choisissez un autre capteur pour {name}, ou vérifiez l'intégration qui fournit `{entity_id}`."
+    },
+    "helper_recreated": {
+      "title": "Une entrée nécessaire a été recréée",
+      "description": "Home Energy Advisor a recréé une entrée dont il a besoin pour mesurer l'énergie de « {name} ». Cette entrée est créée automatiquement et « {name} » ne peut pas être chiffré sans elle, donc si vous l'avez supprimée volontairement, retirez plutôt l'appareil de Home Energy Advisor."
+    },
+    "cycle_helper_recreated": {
+      "title": "Une ou plusieurs entrées de totaux par cycle ont été recréées",
+      "description": "Home Energy Advisor a recréé une ou plusieurs entrées de totaux journaliers, mensuels ou sur un cycle plus long qui avaient été supprimées. Elles fournissent les totaux par période ; pour ne plus créer un cycle plus long, désactivez-le dans les options de l'intégration plutôt que de supprimer ses entrées."
+    },
+    "implausible_source": {
+      "title": "« {name} » transmet plus d'énergie que toute la maison",
+      "description": "Sur la dernière heure, le capteur de « {name} » ({entity}) a transmis {claimed} kWh, alors que toute votre maison a consommé {house} kWh. Aucun appareil ne peut consommer plus que la maison où il se trouve, donc Home Energy Advisor a mis les relevés de ce capteur de côté. Il recommence à les compter de lui-même dès qu'ils sont cohérents.\n\n**Vos totaux ne sont pas affectés.** Tant qu'il est mis de côté, ce que ce capteur transmet est compté sous Appareils non suivis, donc l'énergie et le coût de votre logement restent justes ; seule la répartition entre « {name} » et Non suivi est faussée pendant ce temps. Rien n'a besoin d'être remis à zéro.\n\n**Ce qu'il faut vérifier :** cela signifie généralement que le capteur est faux plutôt que l'appareil - un compteur qui a changé d'échelle, ou un compteur qui additionne sans cesse son propre total. Comparez l'historique de {entity} avec ce que l'appareil consomme réellement. Si l'appareil propose un autre capteur d'énergie, choisissez plutôt celui-là.\n\nSi vous le signalez sur GitHub, joignez ces chiffres et un téléchargement des diagnostics."
+    },
+    "unreconciled_energy": {
+      "title": "Ces totaux ne correspondent plus à votre compteur",
+      "description": "Les totaux de Home Energy Advisor se situent environ {share} au-dessus de ce que votre compteur de maison a enregistré. Les capteurs de vos appareils suivis et votre compteur de maison divergent toujours d'un instant à l'autre - ils sont lus à des rythmes très différents - et c'est rapproché automatiquement. Cet écart-ci ne se résorbe pas, ce qui signifie que les capteurs des appareils transmettent durablement plus d'énergie que la maison n'en consomme d'après son compteur. Les capteurs de vos appareils mesurent environ {tracked} de ce que la maison consomme, et chacun est un peu décalé - un ou deux pour cent est habituel pour une prise connectée ou une pince - donc cette part est déjà prise en compte ; cet écart dépasse ce que leur précision explique. La cause habituelle est qu'un capteur d'appareil en inclut déjà un autre, et la même énergie est comptée deux fois - une prise connectée et l'appareil branché dessus, ou un circuit et un appareil sur ce circuit. Une entrée au niveau de la maison qui mesure le mauvais circuit le fera aussi.\n\nSi l'un de vos appareils se trouve bien à l'intérieur d'un autre, indiquez-le dans le tableau de bord Énergie : ouvrez Paramètres > Tableaux de bord > Énergie, modifiez l'appareil intérieur et indiquez l'appareil qui l'inclut déjà. Home Energy Advisor en tient compte et cesse de le compter deux fois.\n\nLe chiffre Énergie non rapprochée sur l'appareil Home Energy Advisor montre la quantité d'énergie concernée."
+    },
+    "implausible_step": {
+      "title": "Une entrée énergétique a fait un saut plus grand que ce qu'une maison peut consommer",
+      "description": "Le compteur derrière `{entity_id}` a fait un bond qu'aucun logement ne peut consommer, donc Home Energy Advisor ne l'a pas compté comme de l'énergie. C'est l'aspect d'un capteur remplacé ou qui a changé d'échelle : le nouveau compteur part d'un nombre différent, et la différence n'est de l'énergie consommée par personne.\n\nRien n'est à corriger si vous venez de remplacer ce capteur - le calcul continue à partir de la position du nouveau compteur.\n\nSi votre site consomme réellement autant, ouvrez une issue : la limite est actuellement fixée à 100 kW."
+    },
+    "source_unit_unsupported": {
+      "title": "Une entrée énergétique compte dans une unité inutilisable",
+      "description": "`{entity_id}` transmet en {unit}, qui n'est pas une unité d'énergie, donc plutôt que de deviner ce que signifient les nombres, Home Energy Advisor ne compte pas du tout cette entrée.\n\nTant que cela dure, cette entrée ne contribue à rien. S'il s'agit d'un appareil, il affichera zéro et son énergie sera incluse dans Non suivi, donc le total de toute la maison reste juste.\n\nChoisissez pour elle un capteur qui transmet de l'énergie, comme des kWh ou des Wh. S'il s'agit d'un capteur de puissance, en W ou kW, son appareil a généralement un capteur d'énergie à côté. Si ce capteur a changé d'unité de lui-même après une mise à jour du micrologiciel, c'est du côté de son intégration qu'il faut regarder."
+    },
+    "source_unit_missing": {
+      "title": "Une entrée énergétique n'indique pas dans quelle unité elle compte",
+      "description": "`{entity_id}` transmet des nombres sans dire ce qu'ils mesurent. Home Energy Advisor ne supposera pas des kWh, car une mauvaise supposition donnerait un facteur mille d'erreur - donc il ne compte pas cette entrée.\n\nTant que cela dure, cette entrée ne contribue à rien. S'il s'agit d'un appareil, il affichera zéro et son énergie sera incluse dans Non suivi, donc le total de toute la maison reste juste.\n\nUn capteur n'a brièvement pas d'unité pendant le démarrage de son intégration, ce qui est normal et n'est pas signalé ici. Celui-ci est resté ainsi, il vaut donc la peine de regarder l'intégration qui le fournit, ou de choisir un autre capteur."
+    },
+    "rescaled_source": {
+      "title": "Le compteur d'une entrée énergétique a changé d'échelle",
+      "description": "`{entity_id}` a fait un bond d'un facteur d'environ {factor} en une seule fois, et le relevé n'a pas été compté comme de l'énergie.\n\nUn facteur net de dix, cent ou mille est l'aspect d'une mise à jour du micrologiciel qui change la taille de l'unité dans laquelle un appareil compte sans changer son libellé - les nombres bougent, l'unité affiche toujours la même chose.\n\n**Nous ne pouvons pas vous dire laquelle des deux échelles est la bonne.** Les deux sont plausibles d'ici : une mise à jour peut casser un compteur, et une mise à jour ultérieure peut le rétablir. Comparez l'appareil lui-même - sa puissance nominale, ou son propre capteur de puissance s'il en a un - avec ce qu'il transmet maintenant, et vous saurez dans quel sens il devrait lire.\n\nTant que le compteur et l'appareil ne concordent pas, cette entrée n'est pas comptée. Son énergie est incluse dans Non suivi, donc le total de toute la maison reste juste ; ce que vous perdez, c'est de voir quel appareil l'a consommée.\n\nSélectionnez **En savoir plus** pour savoir comment le corriger. Lisez-le plutôt que de le copier - la correction a un sens, et l'appliquer à l'envers vous laisse décalé du carré de ce facteur au lieu de corriger."
+    },
+    "device_without_figures": {
+      "title": "{name} n'a aucun chiffre",
+      "description": "{name} est configuré comme appareil suivi, mais Home Energy Advisor n'a rien publié pour lui - pas un zéro, rien. Il ne montrera donc jamais ce qu'il a coûté, aussi longtemps que vous attendiez.\n\nVos totaux ne sont pas faux à cause de cela. Ce que {name} a consommé est compté dans Non suivi, donc les chiffres de toute la maison s'additionnent toujours ; ce qui manque, c'est de voir quel appareil l'a consommé.\n\nCela a été observé quand plusieurs appareils ont été ajoutés rapidement l'un après l'autre, et la cause n'est pas encore comprise. **Retirer {name} puis l'ajouter à nouveau corrige le problème**, et cela fonctionne : un appareil ajouté seul est toujours arrivé complet.\n\nSi cela se reproduit, ou touche plus d'un appareil, signalez-le sur GitHub avec un téléchargement des diagnostics - ce cas est difficile à attraper et une deuxième observation aiderait beaucoup."
+    },
+    "impossible_hour": {
+      "title": "{sensor} a enregistré plus qu'une maison ne peut consommer en une heure",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Une heure impossible",
+            "description": "**{sensor}** a enregistré **{recorded}** dans l'heure commençant à **{when}**. Aucune maison ne peut consommer plus de 100 kWh en une heure, donc Home Energy Advisor exclut cette heure de la comparaison des offres tarifaires, et votre tableau de bord Énergie l'affiche telle qu'enregistrée.\n\n{cause}\n\n{suggestion}\n\n{partner}\n\nCorrigez l'heure, ou laissez-la telle quelle. Rien ne change tant que vous n'avez pas confirmé une correction.",
+            "menu_options": {
+              "correct": "Corriger l'heure",
+              "leave": "La laisser telle quelle"
+            }
+          },
+          "correct": {
+            "title": "Corriger une heure impossible",
+            "description": "Saisissez ce que l'heure commençant à **{when}** aurait dû enregistrer. {suggestion}\n\nRien ne change tant que vous n'avez pas confirmé à l'étape suivante.",
+            "data": {
+              "value": "Ce que l'heure aurait dû enregistrer"
+            }
+          },
+          "confirm": {
+            "title": "Modifier les statistiques de Home Assistant pour cette heure ?",
+            "description": "Ceci modifie les statistiques à long terme de Home Assistant lui-même pour **{sensor}**, pour l'heure commençant à **{when}** :\n\n- de **{recorded}** à **{value}**, soit une variation de **{difference}** ;\n- chaque graphique, votre tableau de bord Énergie et chaque carte qui lit les statistiques de ce capteur afficheront la nouvelle valeur pour cette heure, et son total cumulé bouge du même montant à partir de cette heure ;\n- les relevés du capteur lui-même et son historique d'états ne sont pas modifiés.\n\nHome Assistant ne garde aucune annulation. Pour revenir en arrière plus tard, ouvrez Outils de développement > Statistiques, trouvez **{sensor}** et remettez la même heure à **{recorded}**.\n\nValidez pour appliquer la modification, ou fermez ceci pour laisser l'heure telle quelle."
+          }
+        },
+        "abort": {
+          "left_as_it_is": "Laissée telle quelle. L'heure reste telle qu'enregistrée, et cet avis est ignoré. Pour le revoir, choisissez Afficher les réparations ignorées dans le menu à trois points de Paramètres > Réparations."
+        }
+      }
+    },
+    "impossible_earning": {
+      "title": "{sensor} a enregistré plus qu'une maison ne pourrait gagner en exportant en une heure",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Un gain impossible",
+            "description": "**{sensor}** a enregistré **{recorded}** gagnés pour l'heure commençant à **{when}**. C'est plus que ce que 100 kWh d'export auraient pu rapporter au meilleur prix payé à ce compteur dans la semaine avant ou après (**{ceiling}**), donc ce ne peut pas être juste. Il s'agit de la rémunération de l'export de votre propre tableau de bord Énergie, que Home Assistant conserve : Home Energy Advisor l'a trouvée, mais ne l'a pas produite.\n\n{cause}\n\n{suggestion}\n\n{partner}\n\nCorrigez ce qu'elle a rapporté, ou laissez-la telle quelle. Rien ne change tant que vous n'avez pas confirmé une correction.",
+            "menu_options": {
+              "correct": "Corriger ce qu'elle a rapporté",
+              "leave": "La laisser telle quelle"
+            }
+          },
+          "correct": {
+            "title": "Corriger un gain impossible",
+            "description": "Saisissez ce que l'export aurait dû rapporter dans l'heure commençant à **{when}**. {suggestion}\n\nRien ne change tant que vous n'avez pas confirmé à l'étape suivante.",
+            "data": {
+              "value": "Ce que l'heure aurait dû rapporter"
+            }
+          },
+          "confirm": {
+            "title": "Modifier les statistiques de Home Assistant pour cette rémunération ?",
+            "description": "Ceci modifie les statistiques à long terme de Home Assistant lui-même pour **{sensor}**, la rémunération de l'export affichée par votre tableau de bord Énergie, pour l'heure commençant à **{when}** :\n\n- de **{recorded}** à **{value}**, soit une variation de **{difference}** ;\n- votre tableau de bord Énergie et chaque graphique ou carte qui lit cette statistique afficheront le nouveau gain pour cette heure, et son total cumulé bouge du même montant à partir de cette heure ;\n- le compteur d'export à partir duquel elle a été calculée n'est pas modifié : il a sa propre réparation s'il en a besoin.\n\nHome Assistant ne garde aucune annulation. Pour revenir en arrière plus tard, ouvrez Outils de développement > Statistiques, trouvez **{sensor}** et remettez la même heure à **{recorded}**.\n\nValidez pour appliquer la modification, ou fermez ceci pour laisser l'heure telle quelle."
+          }
+        },
+        "abort": {
+          "left_as_it_is": "Laissée telle quelle. La rémunération reste telle qu'enregistrée, et cet avis est ignoré. Pour le revoir, choisissez Afficher les réparations ignorées dans le menu à trois points de Paramètres > Réparations."
+        }
+      }
+    },
+    "impossible_cost": {
+      "title": "{sensor} a enregistré plus qu'une maison ne pourrait payer en une heure",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Un coût impossible",
+            "description": "**{sensor}** a enregistré **{recorded}** pour l'heure commençant à **{when}**. C'est plus que ce que 100 kWh auraient pu coûter au prix le plus cher facturé à ce compteur dans la semaine avant ou après (**{ceiling}**), donc ce ne peut pas être juste. Il s'agit du coût de votre propre tableau de bord Énergie, que Home Assistant conserve : Home Energy Advisor l'a trouvé, mais ne l'a pas produit.\n\n{cause}\n\n{suggestion}\n\n{partner}\n\nCorrigez le coût, ou laissez-le tel quel. Rien ne change tant que vous n'avez pas confirmé une correction.",
+            "menu_options": {
+              "correct": "Corriger le coût",
+              "leave": "Le laisser tel quel"
+            }
+          },
+          "correct": {
+            "title": "Corriger un coût impossible",
+            "description": "Saisissez ce que l'heure commençant à **{when}** aurait dû coûter. {suggestion}\n\nRien ne change tant que vous n'avez pas confirmé à l'étape suivante.",
+            "data": {
+              "value": "Ce que l'heure aurait dû coûter"
+            }
+          },
+          "confirm": {
+            "title": "Modifier les statistiques de Home Assistant pour ce coût ?",
+            "description": "Ceci modifie les statistiques à long terme de Home Assistant lui-même pour **{sensor}**, le coût affiché par votre tableau de bord Énergie, pour l'heure commençant à **{when}** :\n\n- de **{recorded}** à **{value}**, soit une variation de **{difference}** ;\n- votre tableau de bord Énergie et chaque graphique ou carte qui lit cette statistique afficheront le nouveau coût pour cette heure, et son total cumulé bouge du même montant à partir de cette heure ;\n- le compteur d'énergie à partir duquel il a été calculé n'est pas modifié : il a sa propre réparation s'il en a besoin.\n\nHome Assistant ne garde aucune annulation. Pour revenir en arrière plus tard, ouvrez Outils de développement > Statistiques, trouvez **{sensor}** et remettez la même heure à **{recorded}**.\n\nValidez pour appliquer la modification, ou fermez ceci pour laisser l'heure telle quelle."
+          }
+        },
+        "abort": {
+          "left_as_it_is": "Laissé tel quel. Le coût reste tel qu'enregistré, et cet avis est ignoré. Pour le revoir, choisissez Afficher les réparations ignorées dans le menu à trois points de Paramètres > Réparations."
+        }
+      }
+    },
+    "current_plan": {
+      "title": "Donnez à votre offre actuelle son coût fixe journalier",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Votre offre actuelle",
+            "description": "Toutes les autres offres tarifaires sont comparées à votre offre actuelle. Ses prix sont ceux auxquels vos coûts sont calculés, donc elle les suit d'elle-même, même quand vous changez d'offre. Ce qu'aucun prix ne contient se saisit ici : son coût fixe journalier, saisi ou pris de la source du tableau de bord Énergie qui le facture, et la façon dont elle paie l'export. Tant qu'elle n'a pas son coût fixe journalier, la comparaison ne montre l'écart d'aucune offre avec elle, car une offre sans coût fixe paraîtrait moins chère qu'elle ne l'est. Un coût fixe journalier pris de votre tableau de bord Énergie garde celui de chaque jour ; un coût saisi s'applique à chaque période comparée, passé compris.\n\n{replaced}",
+            "data": {
+              "daily_charge": "Coût fixe journalier",
+              "daily_charge_entity": "Coût fixe journalier depuis un capteur",
+              "demand_charge_entity": "Frais de puissance depuis un capteur",
+              "daily_charge_source": "Coût fixe journalier depuis votre tableau de bord Énergie",
+              "plan_export_cap": "Rémunération de l'export",
+              "provides_prices": "Fournir mes capteurs de prix à partir des offres que j'ai eues"
+            },
+            "data_description": {
+              "daily_charge": "Ce que votre offre facture par jour quelle que soit votre consommation, comme un abonnement ou une puissance souscrite.",
+              "daily_charge_entity": "Au lieu de le saisir : un capteur qui donne votre coût fixe par jour, comme le font les intégrations de certains fournisseurs. Donnez le coût fixe journalier d'une seule façon.",
+              "demand_charge_entity": "Facultatif. Un capteur donnant, par jour, des frais sur votre pointe mesurée, comme des frais de puissance ou de capacité, calculés par un modèle ou une autre intégration. Ils sont listés à part du coût fixe journalier, et tout acheter au réseau porte les mêmes frais. Des frais fixés par votre gestionnaire de réseau sont les mêmes pour toutes les offres, donnez-les donc à chacune, sinon celles qui ne les ont pas paraissent moins chères.",
+              "daily_charge_source": "Au lieu de le saisir : si votre tableau de bord Énergie facture déjà votre abonnement comme une source réseau à part, choisissez cette source. Saisissez ceci ou le coût fixe journalier, pas les deux.",
+              "plan_export_cap": "Si votre offre paie tout l'export, ou seulement jusqu'au coût de l'énergie de chaque mois.",
+              "provides_prices": "Home Energy Advisor vous fournit un prix d'import, un prix d'export et leur historique, en suivant chaque offre que vous avez eue depuis le jour où elle a commencé. Faites pointer une fois votre tableau de bord Énergie et vos compteurs réseau vers eux, et un changement d'offre se résume alors à une offre ajoutée avec sa date de début."
+            }
+          },
+          "periods": {
+            "title": "Les offres que vous avez eues",
+            "description": "Là où vos capteurs de prix n'ont pas de statistiques, comme avant l'ajout d'un capteur ou tant qu'il n'avait pas de classe d'état, chaque heure est chiffrée à l'offre que vous aviez ce jour-là. Là où ils en ont, c'est ce que vous avez payé, et elles sont utilisées à la place.\n\nAjoutez chaque offre que vous avez eue avec son jour de début. Décochez-en une pour la supprimer.",
+            "data": {
+              "keep": "Offres",
+              "action": "Suite"
+            }
+          },
+          "period": {
+            "title": "Ajouter une offre que vous avez eue",
+            "description": "Seules les offres chiffrées selon l'heure sont proposées : une offre avec un quota facture selon la quantité consommée, ce qu'aucun prix horaire ne peut dire.",
+            "data": {
+              "plan": "Offre",
+              "from": "À partir du"
+            },
+            "data_description": {
+              "from": "Le jour où vous l'avez commencée. Laissez vide pour l'offre que vous aviez avant toute autre : elle couvre tout ce qui précède la suivante."
+            }
+          },
+          "carry_in": {
+            "title": "Reprendre votre ancien historique de prix",
+            "description": "Vos nouveaux capteurs de prix commencent aujourd'hui. Pour garder le passé avec eux, choisissez les capteurs de prix et l'abonnement que vous utilisiez avant : leur historique enregistré est écrit derrière les nouveaux dès qu'ils existent, seulement pour les heures antérieures à leur début. Chacun est prérempli avec ce qui vous sert de prix actuellement, donc enregistrer tel quel les reprend tous : videz ceux que vous voulez ignorer. Vous pouvez aussi le faire plus tard avec l'action Reprendre l'historique de prix.",
+            "data": {
+              "import_price_from": "Prix d'import depuis",
+              "export_price_from": "Prix d'export depuis",
+              "daily_charge_cost_from": "Coût fixe journalier depuis"
+            }
+          }
+        },
+        "error": {
+          "daily_charge_needed": "Saisissez le coût fixe journalier, choisissez un capteur qui le donne, ou choisissez la source du tableau de bord Énergie qui le facture.",
+          "daily_charge_one": "Donnez le coût fixe journalier d'une seule façon : saisi, depuis un capteur, ou depuis une source du tableau de bord Énergie.",
+          "periods_one_always": "Une seule offre peut rester sans date de début : elle couvre tout ce qui précède la suivante.",
+          "periods_same_day": "Deux offres ne peuvent pas commencer le même jour. Changez l'une des dates."
+        },
+        "abort": {
+          "entry_removed": "Home Energy Advisor n'est plus configuré, il n'y a donc rien à modifier."
+        }
+      }
+    },
+    "nesting_misread": {
+      "title": "{name} est imbriqué via un capteur que Home Energy Advisor ne lit pas",
+      "description": "Le tableau de bord Énergie imbrique {name} dans un autre appareil, mais le désigne par **{named}**, alors que Home Energy Advisor lit {name} depuis **{read}**. Une imbrication ne peut s'appliquer qu'entre les capteurs que Home Energy Advisor lit, donc celle-ci ne l'est pas : l'appareil intérieur est compté deux fois, une fois seul et une fois dans l'appareil qui le contient.\n\nPour corriger, choisissez {read} pour {name} dans les appareils individuels du tableau de bord Énergie, ou reconfigurez {name} ici pour lire {named}. Ceci disparaît de lui-même dès que les deux correspondent."
+    },
+    "new_entities_disabled": {
+      "title": "{count} des chiffres de Home Energy Advisor sont désactivés",
+      "description": "{count} des chiffres publiés par cette intégration sont désactivés dans Home Assistant, donc rien n'est enregistré pour eux. Un appareil dont les chiffres sont désactivés n'affiche rien du tout, aussi longtemps que vous attendiez.\n\nC'est presque toujours un seul réglage. On peut demander à Home Assistant de ne pas activer les nouvelles entités d'une intégration, et dans ce cas tout ce qui est créé ensuite arrive désactivé - donc un appareil ajouté plus tard ne suit rien. Vérifiez-le sous **Paramètres > Appareils et services > Home Energy Advisor**, menu à trois points de l'entrée de l'intégration, puis **Options du système**, où il s'appelle **Activer les entités nouvellement ajoutées**.\n\n**Le réactiver ne ramène pas celles-ci.** Home Assistant ne l'applique qu'aux entités créées ensuite. Activez les existantes sur la page de l'appareil, ou retirez l'appareil et ajoutez-le à nouveau.\n\nLes chiffres que Home Energy Advisor désactive lui-même ne sont pas comptés ici. Si votre logement n'a ni production ni batterie, les chiffres par source et de batterie sont désactivés exprès, car ils ne pourraient jamais afficher autre chose que zéro - de même que tout ce que vous avez désactivé vous-même."
+    },
+    "energy_dashboard_changed": {
+      "title": "Les batteries ou compteurs réseau de votre tableau de bord Énergie diffèrent de ceux de Home Energy Advisor",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Votre tableau de bord Énergie a changé",
+            "description": "Votre tableau de bord Énergie contient des batteries ou des compteurs réseau que Home Energy Advisor ne compte pas, ou les contient différemment.\n\n**Dans votre tableau de bord Énergie :**\n{theirs}\n\n**Dans Home Energy Advisor :**\n{ours}\n\nPrenez-les, et Home Energy Advisor compte désormais les batteries et compteurs réseau de votre tableau de bord Énergie, exactement comme si vous les aviez modifiés ici. Ceux qui ont les mêmes compteurs gardent leur nom et leurs chiffres. Le niveau d'une batterie est un pourcentage, donc une batterie dont le niveau est laissé de côté a besoin de sa capacité : ajoutez-la dans votre tableau de bord Énergie et le niveau vient avec, ou ajoutez les deux ensuite avec Modifier la batterie.\n\nGardez les miens, et rien ne change. Vous avez peut-être choisi d'autres compteurs ici volontairement. Cela ne vous sera plus demandé avant que votre tableau de bord Énergie change à nouveau.",
+            "menu_options": {
+              "take": "Prendre ceux du tableau de bord Énergie",
+              "keep": "Garder les miens"
+            }
+          }
+        },
+        "abort": {
+          "battery_not_countable": "{battery} dans votre tableau de bord Énergie a un compteur que Home Energy Advisor ne sait pas compter, ou une capacité trop grande pour être en kWh, donc rien n'a été modifié. Les compteurs doivent être des compteurs cumulatifs croissants dans une unité d'énergie comme le kWh. Corrigez-le dans votre tableau de bord Énergie, ou gardez vos propres batteries.",
+          "grid_meter_not_countable": "{grid} dans votre tableau de bord Énergie a un compteur que Home Energy Advisor ne sait pas compter, donc rien n'a été modifié. Les compteurs doivent être des compteurs cumulatifs croissants dans une unité d'énergie comme le kWh. Corrigez-le dans votre tableau de bord Énergie, ou gardez vos propres compteurs réseau.",
+          "entry_removed": "Home Energy Advisor n'est plus configuré, il n'y a donc rien à modifier."
+        }
+      }
+    },
+    "period_plan_gone": {
+      "title": "Une offre que vous avez eue a été supprimée",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Une offre que vous avez eue a été supprimée",
+            "description": "Une offre de la liste Les offres que vous avez eues de votre offre actuelle a été supprimée, donc les heures qu'elle couvrait ne peuvent pas être chiffrées là où vos capteurs de prix n'ont pas d'historique.\n\nChoisissez à nouveau les offres que vous avez eues, ou indiquez que vous l'avez supprimée volontairement : elle reste alors absente, ses heures sont affichées comme non chiffrées, et cela ne vous sera plus demandé.",
+            "menu_options": {
+              "choose": "Choisir les offres que j'ai eues",
+              "keep": "Je l'ai supprimée volontairement"
+            }
+          },
+          "periods": {
+            "title": "Les offres que vous avez eues",
+            "description": "Là où vos capteurs de prix n'ont pas de statistiques, comme avant l'ajout d'un capteur ou tant qu'il n'avait pas de classe d'état, chaque heure est chiffrée à l'offre que vous aviez ce jour-là. Là où ils en ont, c'est ce que vous avez payé, et elles sont utilisées à la place.\n\nAjoutez chaque offre que vous avez eue avec son jour de début. Décochez-en une pour la supprimer.",
+            "data": {
+              "keep": "Offres",
+              "action": "Suite"
+            }
+          },
+          "period": {
+            "title": "Ajouter une offre que vous avez eue",
+            "description": "Seules les offres chiffrées selon l'heure sont proposées : une offre avec un quota facture selon la quantité consommée, ce qu'aucun prix horaire ne peut dire.",
+            "data": {
+              "plan": "Offre",
+              "from": "À partir du"
+            },
+            "data_description": {
+              "from": "Le jour où vous l'avez commencée. Laissez vide pour l'offre que vous aviez avant toute autre : elle couvre tout ce qui précède la suivante."
+            }
+          }
+        },
+        "error": {
+          "periods_one_always": "Une seule offre peut rester sans date de début : elle couvre tout ce qui précède la suivante.",
+          "periods_same_day": "Deux offres ne peuvent pas commencer le même jour. Changez l'une des dates."
+        },
+        "abort": {
+          "entry_removed": "Home Energy Advisor n'est plus configuré, il n'y a donc rien à modifier."
+        }
+      }
+    }
+  },
+  "services": {
+    "reset_totals": {
+      "name": "Remettre les totaux à zéro",
+      "description": "Repart de zéro pour chaque chiffre de Home Energy Advisor et efface l'historique enregistré derrière eux. Irréversible.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Logement",
+          "description": "La configuration Home Energy Advisor dont les totaux sont à remettre à zéro."
+        }
+      }
+    },
+    "clear_period": {
+      "name": "Effacer une période",
+      "description": "Efface chaque chiffre de Home Energy Advisor pour des heures entières du début à la fin : leur historique, et les totaux cumulés en argent. Les totaux cumulés en énergie gardent la période. Renvoie l'énergie, le coût et les économies de toute la maison supprimés. Irréversible.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Logement",
+          "description": "La configuration Home Energy Advisor dont les chiffres sont à effacer."
+        },
+        "start": {
+          "name": "Du",
+          "description": "Le début de la période, ramené à son heure."
+        },
+        "end": {
+          "name": "Au",
+          "description": "La fin de la période, avancée à l'heure suivante. Elle doit être passée."
+        }
+      }
+    },
+    "compare_plans": {
+      "name": "Comparer les offres tarifaires",
+      "description": "Chiffre chaque offre tarifaire que vous avez saisie sur une période, comme le fait la carte Comparer les offres tarifaires, et renvoie les chiffres pour qu'un script, une automatisation ou un autre outil les utilise.",
+      "fields": {
+        "start": {
+          "name": "Début",
+          "description": "Quand la période commence. Une heure sans fuseau horaire est celle de votre Home Assistant."
+        },
+        "end": {
+          "name": "Fin",
+          "description": "Quand la période se termine. Une période qui dépasse le moment présent est comparée jusqu'à maintenant."
+        }
+      }
+    },
+    "carry_in_history": {
+      "name": "Reprendre l'historique de prix",
+      "description": "Écrit l'historique enregistré des capteurs de prix et de l'abonnement que vous utilisiez avant derrière ceux de Home Energy Advisor, pour que la comparaison et vos coûts gardent leur passé. Seules les heures antérieures au premier relevé d'un capteur sont écrites, et un coût cumulé se raccorde sans saut.",
+      "fields": {
+        "import_price_from": {
+          "name": "Prix d'import depuis",
+          "description": "Le capteur de prix que vos compteurs réseau utilisaient avant."
+        },
+        "export_price_from": {
+          "name": "Prix d'export depuis",
+          "description": "Le capteur de prix d'export que votre tableau de bord Énergie utilisait avant."
+        },
+        "daily_charge_cost_from": {
+          "name": "Coût fixe journalier depuis",
+          "description": "Le coût cumulé sous lequel votre abonnement était enregistré avant."
+        },
+        "import_price_to": {
+          "name": "Prix d'import vers",
+          "description": "Laissez vide pour le Prix d'import de Home Energy Advisor. Nommez un capteur de rechange pour essayer d'abord."
+        },
+        "export_price_to": {
+          "name": "Prix d'export vers",
+          "description": "Laissez vide pour le Prix d'export de Home Energy Advisor. Nommez un capteur de rechange pour essayer d'abord."
+        },
+        "daily_charge_cost_to": {
+          "name": "Coût fixe journalier vers",
+          "description": "Laissez vide pour le Coût fixe journalier de Home Energy Advisor. Nommez un capteur de rechange pour essayer d'abord."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "reset_unknown_entry": {
+      "message": "Aucune configuration Home Energy Advisor n'a été trouvée avec l'identifiant {entry_id}."
+    },
+    "reset_entry_not_loaded": {
+      "message": "Cette configuration Home Energy Advisor n'est pas chargée, ses totaux ne peuvent donc pas être remis à zéro. Réessayez une fois qu'elle a démarré."
+    },
+    "clear_period_order": {
+      "message": "La fin de la période doit venir après son début."
+    },
+    "clear_period_unfinished": {
+      "message": "La période doit être terminée : sa fin ne peut pas dépasser le début de l'heure en cours."
+    },
+    "compare_end_before_start": {
+      "message": "La période se termine avant de commencer. Donnez une fin après le début."
+    },
+    "compare_not_started": {
+      "message": "La période n'a pas encore commencé, donc rien n'a été enregistré à comparer."
+    },
+    "compare_not_loaded": {
+      "message": "Home Energy Advisor n'est pas chargé, les offres ne peuvent donc pas être comparées. Réessayez une fois qu'il a démarré."
+    },
+    "carry_in_no_target": {
+      "message": "Il n'y a aucun capteur dans lequel reprendre l'historique. Cochez d'abord Fournir mes capteurs de prix sur votre offre actuelle, ou nommez un capteur dans lequel le reprendre."
+    }
+  },
+  "common": {
+    "bill_head_bill": "Facture",
+    "bill_head_charged": "Facturé",
+    "bill_period_energy": "{period} : énergie",
+    "bill_period_price": "{period} : prix",
+    "bill_energy": "Énergie",
+    "bill_price": "Prix",
+    "bill_energy_line": "Énergie",
+    "bill_no_periods": "aucune avec des plages horaires, donc saisissez toute l'énergie sur une seule ligne",
+    "bill_daily": "Coûts fixes journaliers",
+    "bill_per_day": "{currency}/jour",
+    "bill_total": "Total",
+    "bill_export_energy": "Export : énergie",
+    "bill_export_price": "Export : prix",
+    "bill_export_credit": "Export : crédit",
+    "bill_agrees": "Concorde",
+    "bill_agrees_meter": "Concorde (précision des compteurs)",
+    "bill_low": "HEA est en dessous",
+    "bill_high": "HEA est au-dessus",
+    "bill_price_changed": "Le prix enregistré par HEA pour {period} a changé le {day}.",
+    "bill_left_out": "Les heures sans données ont été laissées de côté, donc non facturées : {stretches}.",
+    "bill_tax_factor": "Facteur de taxes d'après les totaux de la facture : {factor}.",
+    "bill_no_current_plan": "Il n'y a pas d'offre actuelle à laquelle comparer cette facture.",
+    "bill_no_price": "L'offre actuelle n'a pas de prix pour certains de ces jours, depuis {entities}, donc la facture ne peut pas être vérifiée.",
+    "bill_no_daily_charge": "L'offre actuelle n'a pas encore de coût fixe journalier, donc la facture ne peut pas être vérifiée. Répondez à sa réparation, ou donnez-le dans les réglages de l'offre actuelle.",
+    "candidate_label": "{name} ({entity_id})",
+    "candidate_label_false_friend": "{name} ({entity_id}) - n'est peut-être pas un appareil",
+    "not_offered": "Non proposés depuis votre tableau de bord Énergie : {devices}.",
+    "not_offered_not_a_sensor": "{name} (ses chiffres ne sont pas un capteur que Home Energy Advisor peut lire)",
+    "not_offered_not_counting": "{name} (son capteur n'est pas un total cumulé de l'énergie consommée)",
+    "not_offered_not_energy": "{name} (son capteur ne transmet pas d'énergie)",
+    "not_offered_house_energy": "{name} (c'est l'énergie de la maison, déjà comptée)",
+    "repair_level_left_out": "niveau laissé de côté : ajoutez sa capacité",
+    "impossible_cause_counted_again": "On dirait que le total entier du compteur a été compté une seconde fois, comme lorsqu'un capteur lit brièvement zéro puis revient.",
+    "impossible_cause_fell": "Les statistiques du compteur ont baissé d'autant en une heure.",
+    "current_plan_name": "Votre offre actuelle",
+    "current_plan_replaced": "« {name} » était indiquée comme l'offre que vous aviez avant, et son coût fixe journalier et sa rémunération de l'export sont repris ici depuis elle. Elle reste une offre ordinaire, qui fait maintenant doublon avec celle-ci : gardez-la pour voir où ses prix saisis et les prix qui vous sont facturés divergent, ou supprimez-la.",
+    "impossible_cause_jumped": "Le compteur a fait un saut d'autant en une heure.",
+    "impossible_cause_restarted": "Les statistiques du compteur ont recommencé leur total cumulé à zéro ici, donc cette heure se lit comme une baisse égale à tout ce qui a été enregistré avant. Ce sont les statistiques qui redémarrent, comme lorsqu'une intégration est reconfigurée ou après une interruption de ses données, pas de l'énergie qui recule.",
+    "impossible_suggest_restarted": "L'énergie autour du redémarrage n'est pas connue d'après les statistiques, donc 0 kWh est suggéré : ce qui a été enregistré, et rien de plus.",
+    "impossible_cost_cause_restarted": "Les statistiques de ce coût ont recommencé leur total cumulé à zéro ici, donc cette heure se lit comme une baisse égale à tout ce qui a été enregistré avant. Ce sont les statistiques qui redémarrent, pas de l'argent qui revient.",
+    "impossible_cost_suggest_restarted": "Le coût autour du redémarrage n'est pas connu d'après les statistiques, donc 0 est suggéré : ce qui a été enregistré, et rien de plus.",
+    "impossible_suggest_window": "Dans les cinq minutes à partir de {window}, le compteur a fait un saut de {jump} ; le reste de l'heure a enregistré {rest}, donc {suggestion} est suggéré.",
+    "impossible_suggest_days": "Sur la semaine avant et après, ce compteur a enregistré de {low} à {high} à cette heure, donc {suggestion} est suggéré.",
+    "impossible_suggest_none": "Il y a trop peu d'heures semblables autour pour suggérer une valeur, donc saisissez ce qu'elle aurait dû être selon vous.",
+    "impossible_partner": "Le coût de votre tableau de bord Énergie pour cette heure, {sensor}, a été calculé à partir du même relevé. S'il est faux lui aussi, il a sa propre réparation, vous pouvez donc le corriger là, le corriger vous-même, ou le laisser.",
+    "impossible_cost_cause_counted_again": "On dirait que le total entier du compteur a été chiffré une seconde fois, comme lorsque son capteur lit brièvement zéro puis revient.",
+    "impossible_cost_cause_fell": "Le coût a baissé d'autant en une heure.",
+    "impossible_cost_cause_jumped": "Le coût a fait un saut d'autant en une heure.",
+    "impossible_cost_suggest_window": "Dans les cinq minutes à partir de {window}, le coût a fait un saut de {jump} ; le reste de l'heure a donné {rest}, donc {suggestion} est suggéré.",
+    "impossible_cost_suggest_price": "{energy} au prix de cette heure de {price} donne {suggestion}, c'est donc ce qui est suggéré.",
+    "impossible_cost_suggest_days": "Sur la semaine avant et après, ce coût était de {low} à {high} à cette heure, donc {suggestion} est suggéré.",
+    "impossible_cost_suggest_none": "Il y a trop peu de données autour pour suggérer une valeur, donc saisissez ce qu'elle aurait dû coûter selon vous.",
+    "impossible_cost_partner": "Ce coût a été calculé à partir du relevé de {sensor} pour la même heure. Si celui-ci est faux lui aussi, il a sa propre réparation, vous pouvez donc le corriger là, le corriger vous-même, ou le laisser.",
+    "impossible_earning_cause_counted_again": "On dirait que le total entier du compteur d'export a été payé une seconde fois, comme lorsque son capteur lit brièvement zéro puis revient.",
+    "impossible_earning_cause_fell": "Ce qu'il a rapporté a baissé d'autant en une heure.",
+    "impossible_earning_cause_jumped": "Ce qu'il a rapporté a fait un saut d'autant en une heure.",
+    "impossible_earning_cause_restarted": "Les statistiques de cette rémunération ont recommencé leur total cumulé à zéro ici, donc cette heure se lit comme une baisse égale à tout ce qui a été gagné avant. Ce sont les statistiques qui redémarrent, pas de l'argent repris.",
+    "impossible_earning_suggest_restarted": "Ce que l'export a rapporté autour du redémarrage n'est pas connu d'après les statistiques, donc 0 est suggéré : ce qui a été enregistré, et rien de plus.",
+    "impossible_earning_suggest_window": "Dans les cinq minutes à partir de {window}, ce qu'il a rapporté a fait un saut de {jump} ; le reste de l'heure a donné {rest}, donc {suggestion} est suggéré.",
+    "impossible_earning_suggest_price": "{energy} exportés au prix de cette heure de {price} rapportent {suggestion}, c'est donc ce qui est suggéré.",
+    "impossible_earning_suggest_days": "Sur la semaine avant et après, cette heure a rapporté de {low} à {high}, donc {suggestion} est suggéré.",
+    "impossible_earning_suggest_none": "Il y a trop peu de données autour pour suggérer une valeur, donc saisissez ce qu'elle aurait dû rapporter selon vous. Si vous n'exportiez pas à ce moment-là, c'est 0.",
+    "impossible_earning_partner": "Ceci a été calculé à partir du relevé de {sensor} pour la même heure. Si celui-ci est faux lui aussi, il a sa propre réparation, vous pouvez donc le corriger là, le corriger vous-même, ou le laisser.",
+    "plan_weekdays": "Jours de semaine",
+    "plan_rest_days": "Week-ends et jours fériés",
+    "plan_every_day": "Tous les jours",
+    "plan_weekends": "Week-ends",
+    "plan_monday": "Lundi",
+    "plan_tuesday": "Mardi",
+    "plan_wednesday": "Mercredi",
+    "plan_thursday": "Jeudi",
+    "plan_friday": "Vendredi",
+    "plan_saturday": "Samedi",
+    "plan_sunday": "Dimanche",
+    "plan_holidays": "Jours fériés",
+    "plan_all_covered": "Chaque heure est couverte.",
+    "plan_uncovered": "Pas encore chiffré :\n{hours}",
+    "plan_band_export": "export {price}",
+    "plan_band_export_allowance": "export {price} sur les {allowance} premiers kWh par jour",
+    "plan_band_import_allowance_day": "{price} sur les {allowance} premiers kWh par jour, puis {after}",
+    "plan_band_import_allowance_week": "{price} sur les {allowance} premiers kWh par semaine, puis {after}",
+    "plan_band_import_allowance_month": "{price} sur les {allowance} premiers kWh par mois, puis {after}",
+    "plan_allowance_day": "Chaque jour",
+    "plan_allowance_week": "Chaque semaine, à partir du lundi",
+    "plan_allowance_month": "Chaque mois",
+    "export_price_entity": "Les exports sont chiffrés par {entity}, depuis les réglages réseau de votre tableau de bord Énergie. Modifiez-le là.",
+    "export_price_own": "Les exports sont chiffrés par {entity}, le prix d'export de votre offre actuelle, à partir duquel la rémunération de l'export de votre tableau de bord Énergie est calculée. Modifiez-le sur l'offre.",
+    "export_price_fixed": "Les exports sont chiffrés à {price} par kWh, depuis les réglages réseau de votre tableau de bord Énergie. Modifiez-le là.",
+    "export_price_none": "Aucun prix d'export n'est défini dans votre tableau de bord Énergie, donc Aurait pu rapporter reste à zéro. Définissez-en un dans ses réglages réseau pour le voir.",
+    "card_paid": "Payé",
+    "card_would_have_paid": "Aurait payé",
+    "card_saved": "Économisé",
+    "card_lost": "Perdu",
+    "card_range_column": "Payé (min-max)",
+    "card_range_note": "Payé (min-max) est la fourchette la plus large que ces relevés permettent, pas une erreur typique : un compteur qui transmet toutes les 30 à 90 minutes laisse inconnu le moment exact de la consommation.",
+    "card_range_whole_home": "Ce que vous avez payé pourrait honnêtement se situer entre {range} - la fourchette la plus large que ces relevés permettent, pas une erreur typique.",
+    "card_range_device": "Ce que vous avez payé pourrait se situer entre {range}.",
+    "card_range_note_rollover": "Survolez ou touchez un chiffre de Payé pour voir la fourchette dans laquelle il aurait honnêtement pu se situer. Cette fourchette est la plus large que ces relevés permettent, pas une erreur typique : un compteur qui transmet toutes les 30 à 90 minutes laisse inconnu le moment exact de la consommation.",
+    "card_forgone_column": "Aurait pu rapporter",
+    "card_forgone_note": "Aurait pu rapporter est ce que la production consommée par chaque appareil aurait pu rapporter si vous l'aviez exportée à la place, à votre tarif d'export du moment. C'est de l'argent que vous n'avez pas reçu, pas de l'argent que vous avez payé, et cela ne fait pas partie de Payé.",
+    "card_forgone_hidden_note": "Aurait pu rapporter, ce que la production consommée par chaque appareil aurait pu rapporter si vous l'aviez exportée à la place, s'affiche sur un écran plus large.",
+    "card_device_costs_note": "La partie pleine de chaque barre est ce que l'appareil a coûté. La barre entière est ce qu'il aurait coûté si toute son énergie était venue du réseau, à votre prix du réseau du moment.",
+    "card_compared": "{change} par rapport à {before}",
+    "card_compared_period": "{period} par rapport à {compared}",
+    "card_saved_share": "{percent} de ce que vous auriez payé a été économisé.",
+    "card_lost_share": "{percent} de plus a été payé que ce que le réseau aurait coûté.",
+    "card_change": "Variation",
+    "card_compared_series": "Période précédente",
+    "card_device": "Appareil",
+    "card_energy": "Énergie",
+    "card_rate": "Tarif",
+    "card_total": "Total",
+    "card_grid": "Réseau",
+    "card_generation": "Production",
+    "card_battery": "Batterie",
+    "card_from_grid": "Du réseau",
+    "card_from_generation": "De la production",
+    "card_from_battery": "De la batterie",
+    "card_from_battery_grid": "De la batterie (réseau)",
+    "card_of_which_stored_solar": "Dont production stockée",
+    "card_energy_used_came_from": "D'où sont venus les {energy} d'énergie consommée",
+    "card_including_stored_solar": "y compris la production stockée",
+    "card_energy_used": "Énergie consommée",
+    "card_unaccounted": "Non attribuée",
+    "card_self_sufficiency_note": "La production stockée dans la batterie, comme le solaire, compte comme la vôtre. L'énergie de la batterie chargée depuis le réseau ne compte pas, et s'affiche à part.",
+    "card_household": "Logement",
+    "card_generation_saved": "Économisé par la production",
+    "card_battery_saved": "Économisé par la batterie",
+    "card_exports_earned": "Rapporté par l'export",
+    "card_installation_note": "Pour toute la maison : votre propre production, votre batterie et vos exports, mesurés par rapport à votre tarif actuel. Ce que la batterie a perdu est retiré de ce qu'elle a fait économiser.",
+    "card_no_installation": "Il n'y a ici ni production ni batterie, donc rien qu'une installation aurait pu rapporter.",
+    "card_title_installation": "Ce que votre installation a rapporté",
+    "card_title_plans": "Comparer les offres tarifaires",
+    "card_tab_summary": "Résumé",
+    "card_tab_devices": "Appareils",
+    "card_tab_tariffs": "Tarifs",
+    "card_plans_your_plan": "Offre actuelle",
+    "card_plans_cheapest": "La moins chère",
+    "card_plans_energy": "Coût de l'import",
+    "card_plans_export": "Revenu de l'export",
+    "card_plans_daily": "Coûts fixes journaliers",
+    "card_plans_plan": "Offre",
+    "card_plans_you_pay": "Ce que vous payez",
+    "card_plans_you_earn": "Ce que vous gagnez",
+    "card_plans_market_price": "Prix du marché",
+    "card_plans_export_rate": "Export",
+    "card_plans_per_day": "{amount}/jour",
+    "card_plans_total": "Total",
+    "card_plans_without_group": "En achetant tout",
+    "card_plans_without": "au réseau",
+    "card_plans_saves": "votre installation vous fait économiser {amount}",
+    "card_plans_costs_more": "votre installation vous coûte {amount} de plus",
+    "card_plans_vs_current": "par rapport à l'offre actuelle",
+    "card_plans_same_short": "Identique",
+    "card_plans_in_credit": "{amount} de crédit",
+    "card_plans_cheaper": "{amount} moins cher",
+    "card_plans_dearer": "{amount} plus cher",
+    "card_plans_flows": "{imported} importés et {exported} exportés sur cette période.",
+    "card_plans_flows_compared": "{imported} importés et {exported} exportés sur les heures comparées.",
+    "card_plans_flows_import": "{imported} importés sur cette période.",
+    "card_plans_flows_import_compared": "{imported} importés sur les heures comparées.",
+    "card_plans_breakdown_hidden": "Le coût de l'import, le revenu de l'export et les coûts fixes journaliers s'affichent sur un écran plus large.",
+    "card_plans_breakdown_hidden_import": "Le coût de l'import et les coûts fixes journaliers s'affichent sur un écran plus large.",
+    "card_plans_breakdown_hidden_demand": "Le coût de l'import, le revenu de l'export, les coûts fixes journaliers et les frais de puissance s'affichent sur un écran plus large.",
+    "card_plans_breakdown_hidden_import_demand": "Le coût de l'import, les coûts fixes journaliers et les frais de puissance s'affichent sur un écran plus large.",
+    "card_plans_incomplete": "Toutes les heures n'ont pas de prix, donc elle ne peut pas être comparée. Modifiez l'offre pour compléter ses plages.",
+    "card_plans_note": "Pour toute la maison : chaque offre chiffrée d'après l'électricité que vous avez réellement importée et exportée, comme si votre batterie avait fonctionné de la même façon. Les prix sont comparés tels que vous les avez saisis.",
+    "card_plans_no_readings": "Vos compteurs réseau n'ont rien enregistré sur cette période, il n'y a donc rien à comparer.",
+    "card_plans_no_current": "Votre offre actuelle n'a pas pu être chiffrée pour cette période, donc aucune offre ne lui est comparée.",
+    "card_plans_current_daily_missing": "Les offres sont comparées à votre offre actuelle une fois qu'elle a son coût fixe journalier : Paramètres > Réparations le demande.",
+    "card_plans_your_prices": "Les prix que vous payez",
+    "card_plans_your_export_price": "Votre prix d'export",
+    "card_plans_daily_missing": "Pas encore indiqué",
+    "card_plans_installation_saved": "Votre installation vous a fait économiser {saved} : avec {plan}, en achetant tout au réseau, vous auriez payé {without}, et vous avez payé {paid}.",
+    "card_plans_installation_cost_more": "Votre installation vous a coûté {saved} de plus : avec {plan}, en achetant tout au réseau, vous auriez payé {without}, et vous avez payé {paid}.",
+    "card_plans_installation_hint": "Pour voir ce que votre installation vous a fait économiser, cochez L'offre que j'aurais sans mon installation dans les réglages de cette offre.",
+    "card_plans_demand": "Frais de puissance",
+    "card_plans_demand_missing": "Aucun relevé",
+    "card_plans_demand_note": "Les frais de puissance sont aussi comptés dans En achetant tout au réseau, donc ce que votre installation fait économiser ne tient pas compte de ce qu'elle a économisé en abaissant votre pointe.",
+    "card_plans_no_price": "{sensors} n'a enregistré aucune statistique sur cette période, donc elle ne peut pas être comparée. Vérifiez-le dans Outils de développement > Statistiques : un capteur de prix a besoin de la classe d'état measurement pour que Home Assistant les conserve.",
+    "card_plans_no_price_current": "{sensors} n'a pas de statistiques pour une partie de cette période, donc votre offre actuelle ne peut pas être chiffrée. Pour chiffrer ces heures, ajoutez les offres que vous aviez, chacune avec son jour de début, sous Les offres que vous avez eues, dans les réglages de votre offre actuelle. Pour conserver ses statistiques à partir de maintenant, donnez au capteur la classe d'état measurement.",
+    "card_plans_current_history_from": "Les heures pour lesquelles vos capteurs de prix n'ont pas de statistiques sont chiffrées à l'offre que vous aviez ce jour-là : {plans}.",
+    "card_plans_export_unpaid": "{amount} d'export non payé : plafonné au coût de l'énergie de chaque mois.",
+    "card_plans_export_carried": "{amount} d'export reporté et pas encore utilisé.",
+    "card_plans_left_out_meters": "Laissé de côté pour toutes les offres, coûts fixes journaliers compris : {when}. Vos compteurs réseau n'ont rien enregistré à ce moment-là.",
+    "card_plans_left_out_price": "Laissé de côté pour toutes les offres, coûts fixes journaliers compris : {when}. {sensor} n'a enregistré aucune statistique à ce moment-là. Vérifiez-le dans Outils de développement > Statistiques.",
+    "card_plans_left_out_many": "Laissé de côté pour toutes les offres, coûts fixes journaliers compris : {when}. {sources} n'ont rien enregistré à ce moment-là. Vérifiez chaque capteur nommé dans Outils de développement > Statistiques.",
+    "card_plans_your_grid_meters": "vos compteurs réseau",
+    "card_plans_stretch": "{from} à {to}",
+    "card_plans_stretch_kwh": "{from} à {to} ({kwh})",
+    "card_plans_left_out_impossible": "Laissé de côté pour toutes les offres, coûts fixes journaliers compris : {when}. {sensor} a alors enregistré plus qu'une maison ne peut consommer en une heure. Corrigez-le depuis Paramètres > Réparations.",
+    "card_plans_open": "Sélectionnez une offre pour voir son total ligne par ligne, comme sur une facture.",
+    "card_plans_rate": "Tarif",
+    "card_plans_used": "Consommé",
+    "card_plans_amount": "Montant",
+    "card_plans_day": "{days} jour",
+    "card_plans_days": "{days} jours",
+    "card_plans_unnamed_price": "Prix",
+    "card_plans_export_beyond": "Export au-delà de son quota",
+    "card_plans_capped": "Non payé en raison du plafond d'export",
+    "card_plans_average": "moyenne {rate}",
+    "card_plans_average_title": "{average} en moyenne : votre prix le moins cher est {cheapest} et le plus cher {dearest}.",
+    "card_plans_average_title_market": "{average} en moyenne : l'heure la moins chère où vous avez importé était à {cheapest}, et la plus chère à {dearest}.",
+    "card_plans_average_note": "La moyenne est le coût de l'import divisé par les kWh importés : calculée d'après votre consommation, ce n'est pas l'un des prix de l'offre.",
+    "card_plans_market_hourly": "Les prix du marché sont appliqués heure par heure, à la moyenne de chaque heure.",
+    "card_plans_market_five_minutes": "Les prix du marché sont appliqués par tranches de cinq minutes.",
+    "card_plans_market_from": "Les prix du marché sont appliqués par tranches de cinq minutes à partir du {date}, et heure par heure, à la moyenne de chaque heure, avant cela.",
+    "card_no_plans": "Aucune offre tarifaire pour l'instant. Ajoutez-en une depuis l'intégration Home Energy Advisor, avec Ajouter une offre tarifaire.",
+    "card_title_totals": "Résumé des coûts",
+    "card_title_devices": "Coût par appareil",
+    "card_title_device_costs": "Ce que chaque appareil a coûté",
+    "card_title_cost_over_time": "Coût dans le temps",
+    "card_title_sources": "D'où est venue l'énergie",
+    "card_title_self_sufficiency": "Autonomie",
+    "card_title_distribution": "Où est allé le coût",
+    "card_title_distribution_energy": "Où est allée l'énergie",
+    "card_no_devices": "Aucun appareil n'est encore suivi.",
+    "card_no_devices_in_filter": "Aucun appareil suivi ne correspond à ce que la page affiche.",
+    "card_title_filter": "Afficher",
+    "card_filter_everything": "Tout",
+    "card_filter_rooms": "Pièces",
+    "card_filter_floors": "Étages",
+    "card_filter_labels": "Étiquettes",
+    "card_filter_devices": "Appareils",
+    "card_filter_unfiled": "Sans classement",
+    "card_device_untracked": "Non suivi",
+    "card_hourly_shape_estimate": "La répartition horaire d'un appareil est une estimation : chaque relevé du compteur est réparti sur les heures qu'il couvre, donc le coût peut ne pas tomber dans l'heure où l'énergie a été consommée.",
+    "card_statistics_failed": "Les statistiques n'ont pas pu être chargées.",
+    "card_loading": "Chargement…",
+    "card_no_picker": "Ajoutez une carte de sélection de dates Énergie pour choisir la plage.",
+    "card_chart_not_loaded": "Le composant graphique de Home Assistant n'est pas chargé. Ajouter n'importe quelle carte d'énergie ou de statistiques à ce tableau de bord le chargera.",
+    "card_no_cost_in_period": "Aucun coût enregistré sur cette période.",
+    "card_no_energy_in_period": "Aucune énergie enregistrée sur cette période.",
+    "card_editor_title": "Titre",
+    "card_editor_collection_key": "Période d'énergie (clé de collection)",
+    "card_editor_devices": "Appareils (tous, si aucun n'est choisi)",
+    "card_editor_sort_by": "Trier par",
+    "card_editor_layout": "Disposition",
+    "card_editor_metric": "Mesurer en",
+    "card_editor_group_by_floor": "Grouper par étage",
+    "card_editor_group_by_area": "Grouper par pièce",
+    "card_editor_range": "Afficher la fourchette de coût comme",
+    "card_editor_range_auto": "Automatique : une colonne quand il y a la place",
+    "card_editor_range_rollover": "Un survol sur Payé",
+    "card_editor_range_column": "Sa propre colonne",
+    "card_still_accruing": "Le dernier intervalle est encore en cours de comptage, donc sa barre va grandir. Les chiffres sont complets environ vingt minutes après l'heure, le temps laissé aux compteurs pour transmettre.",
+    "plan_start_nothing": "Rien : saisir ses plages une par une",
+    "plan_price_name": "Prix {number}",
+    "plan_per_day": "{currency}/jour",
+    "plan_period_first": "{plan}, avant toute autre",
+    "plan_period_from": "{plan}, à partir du {date}",
+    "plan_period_gone": "Une offre qui n'est plus saisie",
+    "card_plans_on_now": "Votre offre",
+    "card_plans_since": "Votre offre depuis le {date}",
+    "card_plans_until": "Votre offre jusqu'au {date}",
+    "card_plans_from": "Votre offre à partir du {date}",
+    "card_plans_archived_one": "{count} offre est archivée et non affichée. Pour la faire revenir, décochez Archivée dans ses réglages.",
+    "card_plans_archived_many": "{count} offres sont archivées et non affichées. Pour en faire revenir une, décochez Archivée dans ses réglages."
+  }
+}

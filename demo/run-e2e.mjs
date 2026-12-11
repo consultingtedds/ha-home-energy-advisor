@@ -5,6 +5,7 @@
  *   node demo/run-e2e.mjs          # both passes, then tear the container down
  *   node demo/run-e2e.mjs en       # the English pass only
  *   node demo/run-e2e.mjs es       # the Spanish pass only
+ *   node demo/run-e2e.mjs fr ru    # French, then Russian
  *   node demo/run-e2e.mjs --keep   # leave the instance up to poke at
  *   node demo/run-e2e.mjs --engine # no seed: assert what the engine computed
  *
@@ -60,8 +61,15 @@ import { waitForEngine, waitForHourlyStatistics } from "./engine.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const COMPOSE = join(HERE, "compose.yaml");
 
-/** The languages a pass can run in. Spanish because the integration ships it. */
-const LANGUAGES = ["en", "es"];
+/** The languages a pass can run in: every one the integration ships. */
+const LANGUAGES = ["en", "es", "fr", "ru"];
+
+/**
+ * The languages a default run covers. English, and Spanish for a translated
+ * instance: every translated language moves the entity ids the same way, so one
+ * stands for the rest, and each pass costs minutes. Name another to run it.
+ */
+const DEFAULT_LANGUAGES = ["en", "es"];
 
 function step(command, args, { allowFailure = false } = {}) {
   try {
@@ -168,7 +176,7 @@ async function main() {
   // which is the same arithmetic whatever the entity ids are called, and the
   // wait is an hour - paying it twice buys nothing the Spanish pass has not
   // already proved in its ten-minute form.
-  const fallback = engineMode ? ["en"] : LANGUAGES;
+  const fallback = engineMode ? ["en"] : DEFAULT_LANGUAGES;
   const languages = chosen.length > 0 ? chosen : fallback;
 
   if (engineMode) {
