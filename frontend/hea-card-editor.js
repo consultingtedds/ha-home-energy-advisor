@@ -28,6 +28,7 @@ const FIELD_LABELS = {
   group_by_floor: "editor_group_by_floor",
   group_by_area: "editor_group_by_area",
   range: "editor_range",
+  hide_columns: "editor_hide_columns",
 };
 
 export class HeaCardEditor extends HTMLElement {

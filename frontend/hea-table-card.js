@@ -228,6 +228,18 @@ export class HeaTableCard extends HeaCard {
     return this.constructor.columns;
   }
 
+  /**
+   * The columns whose fields the totals row sums - the rendered ones, unless a
+   * card lets a household hide some.
+   *
+   * Hiding a column takes it off the page, not out of the arithmetic: the total's
+   * rate is Paid over Energy and its verdict is Saved over Would have paid,
+   * whichever of those columns is showing (HEA-338).
+   */
+  _summedColumns() {
+    return this._columns();
+  }
+
   _body(locale) {
     const columns = this._columns();
     const verdict = this._verdictScale();
@@ -443,7 +455,7 @@ export class HeaTableCard extends HeaCard {
     // the column it is a change in - and a field summed twice is doubled.
     const summed = [
       ...new Set(
-        this._columns().flatMap(({ field, fields, derive, format }) => {
+        this._summedColumns().flatMap(({ field, fields, derive, format }) => {
           if (!format) return [];
           // A derived column sums the fields it names, if it names any;
           // otherwise it is a ratio and is derived again from the sums.
@@ -461,7 +473,7 @@ export class HeaTableCard extends HeaCard {
     // row does not carry is not always nothing: a cost range absent from a row
     // whose cost is exact still contributes that cost to the total's range.
     const read = Object.fromEntries(
-      this._columns().flatMap(({ fields, field, readField }) =>
+      this._summedColumns().flatMap(({ fields, field, readField }) =>
         readField ? (fields ?? [field]).map((name) => [name, readField]) : [],
       ),
     );

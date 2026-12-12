@@ -188,6 +188,27 @@ describe("the devices card's own options", () => {
     expect(fieldOf(anEditorFor(DEVICES_TAG), "forgone")).toBeUndefined();
   });
 
+  it("offers every column but Device and Paid to hide, in the table's order", () => {
+    // Given / When
+    const editor = anEditorFor(DEVICES_TAG);
+    const hide = fieldOf(editor, "hide_columns");
+
+    // Then - named as the headings name them, written as stable keys (HEA-338)
+    expect(hide.selector.select.multiple).toBe(true);
+    expect(hide.selector.select.options).toEqual([
+      { value: "energy", label: "Energy" },
+      { value: "change", label: "Change" },
+      { value: "range", label: "Paid (min-max)" },
+      { value: "would_have_paid", label: "Would have paid" },
+      { value: "saved", label: "Saved" },
+      { value: "could_have_earned", label: "Could have earned" },
+      { value: "rate", label: "Rate" },
+    ]);
+    expect(formOf(editor).computeLabel({ name: "hide_columns" })).toBe(
+      "Columns to hide (Device and Paid are always shown)",
+    );
+  });
+
   it("is not offered on the totals card, which has nothing to sort", () => {
     // Given / When / Then
     expect(fieldOf(anEditorFor(TOTALS_TAG), "sort_by")).toBeUndefined();

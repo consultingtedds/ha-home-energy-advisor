@@ -1676,3 +1676,171 @@ describe("what the household's own generation gave up", () => {
     });
   });
 });
+
+/**
+ * Columns a household chose not to see (HEA-338). Beside other cards in a row,
+ * the full table is too wide, so any column but Device and Paid can be hidden.
+ * Paid leads every card (ADR-0029), so it cannot go and nothing can move.
+ */
+describe("hiding columns", () => {
+  /** Every add-on present: ranges, forgone export, and a saving to judge. */
+  const EVERYTHING = aHass({
+    devices: THREE_DEVICES,
+    response: {
+      ...THREE_RESPONSE,
+      ...boundsFor("slow_poll_aircon", 0.02, 0.4),
+      ...boundsFor("fine_meter_aircon", 2.8, 3.1),
+      ...forgoneFor("slow_poll_aircon", 0.25),
+      ...forgoneFor("fine_meter_aircon", 1.5),
+    },
+  });
+
+  const onScreen = (narrow) =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockReturnValue({
+        matches: narrow,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+    );
+
+  beforeEach(() => onScreen(false));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const headingsOf = (card) =>
+    [...card.shadowRoot.querySelectorAll("thead th")].map((cell) =>
+      cell.textContent.trim(),
+    );
+
+  it("leaves out the columns chosen, and keeps the rest in their order", async () => {
+    // Given / When - a wide screen, with the comparison and the saving hidden
+    const card = mount(EVERYTHING, { hide_columns: ["would_have_paid", "saved"] });
+    await ready(card);
+
+    // Then
+    expect(headingsOf(card)).toEqual([
+      "Device",
+      "Energy",
+      "Paid",
+      RANGE_COLUMN_LABEL,
+      "Could have earned",
+      "Rate c/kWh",
+    ]);
+  });
+
+  it("can come down to Device, Energy, Paid and Rate, as discussion 75 asked", async () => {
+    // Given / When
+    const card = mount(EVERYTHING, {
+      hide_columns: ["range", "would_have_paid", "saved", "could_have_earned"],
+    });
+    await ready(card);
+
+    // Then - and every row is as wide as its heading
+    expect(headingsOf(card)).toEqual(["Device", "Energy", "Paid", "Rate c/kWh"]);
+    expect(rows(card).every((row) => row.length === 4)).toBe(true);
+    expect(totalCells(card)).toHaveLength(4);
+  });
+
+  it("keeps judging Paid when the figures it is judged on are hidden", async () => {
+    // Given - Paid's colour is how it compares with Would have paid. Hiding that
+    // column takes it off the page, not out of the data
+    const hass = aHass({
+      devices: [
+        aDeviceRow("coarse_step_aircon", "Coarse Step Aircon"),
+        aDeviceRow("cloud_polled_pump", "Cloud Polled Pump"),
+      ],
+      response: {
+        ...bucketsFor("coarse_step_aircon", 40, 0.4, 10),
+        ...bucketsFor("cloud_polled_pump", 40, 9.5, 10),
+      },
+    });
+
+    // When
+    const card = mount(hass, { hide_columns: ["would_have_paid", "saved"] });
+    await ready(card);
+
+    // Then - each row's Paid in its own verdict, stated in words as well
+    const paid = [...card.shadowRoot.querySelectorAll("tbody tr")].map(
+      (row) => row.querySelectorAll("td")[1],
+    );
+    expect(paid.map((cell) => cell.title)).toEqual([
+      expect.stringMatching(/5\s*%/),
+      expect.stringMatching(/96\s*%/),
+    ]);
+    expect(paid[0].style.color).not.toBe(paid[1].style.color);
+    // and the total's too: 0.40 + 9.50 paid of 20.00 is 50.5% avoided
+    expect(totalCells(card)[2].style.color).toMatch(/^hsl/);
+    expect(totalCells(card)[2].title).toMatch(/51\s*%|50[.,]5\s*%/);
+  });
+
+  it("still totals the rate when Energy is hidden", async () => {
+    // Given / When - the rate is Paid over Energy, so its total needs the energy
+    // summed whether or not the column is on the page
+    const card = mount(aHass({ devices: THREE_DEVICES, response: THREE_RESPONSE }), {
+      hide_columns: ["energy"],
+    });
+    await ready(card);
+
+    // Then - 4.61 over 150.6 kWh
+    expect(totalCells(card).at(-1).textContent.trim()).toBe("3.06");
+  });
+
+  it("moves a hidden range behind Paid rather than losing it", async () => {
+    // Given / When - a wide screen, where the range would be a column
+    const card = mount(EVERYTHING, { hide_columns: ["range"] });
+    await ready(card);
+
+    // Then - the rollover instead, and the note that says where it is
+    expect(headingsOf(card)).not.toContain(RANGE_COLUMN_LABEL);
+    expect(revealIn(card, "Fine Meter Aircon")).not.toBeNull();
+    expect(disclosureOf(card)).toContain(LABELS.range_note_rollover);
+  });
+
+  it("says nothing under the table about a column the household hid", async () => {
+    // Given / When
+    const card = mount(EVERYTHING, { hide_columns: ["could_have_earned"] });
+    await ready(card);
+
+    // Then - "shown on a wider screen" would be untrue, and explaining a column
+    // nobody can see is noise
+    expect(disclosureOf(card) ?? "").not.toContain("Could have earned");
+  });
+
+  it("still hides them on a phone, from the columns a phone keeps", async () => {
+    // Given / When
+    onScreen(true);
+    const card = mount(EVERYTHING, { hide_columns: ["saved", "could_have_earned"] });
+    await ready(card);
+
+    // Then
+    expect(headingsOf(card)).toEqual([
+      "Device",
+      "Energy",
+      "Paid",
+      "Would have paid",
+      "Rate c/kWh",
+    ]);
+  });
+
+  it("refuses to hide Device or Paid, and names what can be hidden", () => {
+    // Given - a hand-edited dashboard yaml
+    const card = document.createElement(TAG);
+
+    // When / Then
+    for (const key of ["paid", "device", "vibes"]) {
+      expect(() =>
+        card.setConfig({ type: `custom:${TAG}`, hide_columns: [key] }),
+      ).toThrow(/`hide_columns`.*would_have_paid/);
+    }
+  });
+
+  it("refuses a single column not written as a list", () => {
+    // Given / When / Then - a string would otherwise be read letter by letter
+    expect(() =>
+      document
+        .createElement(TAG)
+        .setConfig({ type: `custom:${TAG}`, hide_columns: "saved" }),
+    ).toThrow(/`hide_columns`/);
+  });
+});

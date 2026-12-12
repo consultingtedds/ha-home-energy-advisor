@@ -63,6 +63,7 @@ const besideTheCounterfactual = (field) => ({
 /** Would have paid and Saved, blank on Battery Losses (HEA-174). */
 const WOULD_HAVE_PAID = {
   ...besideTheCounterfactual("costAtGridPrice"),
+  key: "would_have_paid",
   label: "would_have_paid",
   format: formatMoney,
   // The baseline Paid is judged against: no verdict of its own, and muted, since
@@ -72,6 +73,7 @@ const WOULD_HAVE_PAID = {
 
 const SAVED = {
   ...besideTheCounterfactual("costSavings"),
+  key: "saved",
   label: "saved",
   format: formatMoney,
 };
@@ -85,6 +87,7 @@ const SAVED = {
  * under a cent, which is most of them on any given day.
  */
 const RANGE = {
+  key: "range",
   fields: ["costFloor", "costCeiling"],
   derive: ({ costFloor, costCeiling }) => [costFloor, costCeiling],
   // Named for the figure it brackets. The bounds cover Actual Cost and nothing
@@ -127,6 +130,7 @@ const RANGE = {
  * the same device list) but `withComparison` is written to allow.
  */
 const CHANGE = {
+  key: "change",
   // Declared so the totals row sums it on both sides of the comparison, the way
   // the range column declares its two bounds. Paid already names it, but a
   // column that depends on a field says so rather than relying on a neighbour.
@@ -180,6 +184,7 @@ const PAID = {
  * money not received, each under its own name.
  */
 const FORGONE = {
+  key: "could_have_earned",
   field: "forgoneExport",
   label: "forgone_column",
   format: formatMoney,
@@ -189,7 +194,7 @@ const FORGONE = {
 
 const COLUMNS = [
   { field: "name", label: "device" },
-  { field: "energyUsed", label: "energy", format: formatEnergy },
+  { key: "energy", field: "energyUsed", label: "energy", format: formatEnergy },
   PAID,
   CHANGE,
   RANGE,
@@ -197,6 +202,7 @@ const COLUMNS = [
   SAVED,
   FORGONE,
   {
+    key: "rate",
     derive: effectiveRate,
     // The only column whose unit varies with the household's currency, so its
     // label is built at render time rather than fixed here.
@@ -204,6 +210,15 @@ const COLUMNS = [
     format: formatRate,
   },
 ];
+
+/**
+ * The columns `hide_columns` may name, by key, in the table's order (HEA-338).
+ *
+ * Every column but Device and Paid, which carry no key. Paid leads every card
+ * (ADR-0029), and a row without its name is a figure about nothing. Keys rather
+ * than headings, so a dashboard keeps working when the language changes.
+ */
+const HIDEABLE = COLUMNS.filter((column) => column.key);
 
 const SORTS = {
   actual_cost: { field: "actualCost", label: "paid" },
@@ -233,6 +248,25 @@ class HeaDevicesCard extends HeaTableCard {
     return document.createElement(EDITOR_TAG);
   }
 
+  setConfig(config) {
+    const hidden = config.hide_columns;
+    const keys = HIDEABLE.map((column) => column.key);
+    // A list, and only of columns that can go. A single key written without the
+    // list would otherwise be read letter by letter and hide nothing
+    if (
+      hidden !== undefined &&
+      (!Array.isArray(hidden) || hidden.some((key) => !keys.includes(key)))
+    ) {
+      throw new Error(`\`hide_columns\` must be a list of: ${keys.join(", ")}`);
+    }
+    super.setConfig(config);
+  }
+
+  /** The keys of the columns the household chose not to see. */
+  _hidden() {
+    return new Set(this._config?.hide_columns ?? []);
+  }
+
   /**
    * The Range column only where every row that *could* carry a bound does.
    *
@@ -253,6 +287,17 @@ class HeaDevicesCard extends HeaTableCard {
    * a concept whose entity does not exist, so a row offering the bound concepts
    * is a row the integration bounds.
    */
+  /** The columns this table can honestly fill, less those the household hid. */
+  _columns() {
+    const hidden = this._hidden();
+    return this._fillable().filter((column) => !hidden.has(column.key));
+  }
+
+  /** Every column the table can fill, shown or not, so the totals still add up. */
+  _summedColumns() {
+    return this._fillable();
+  }
+
   /**
    * The columns this table can honestly fill.
    *
@@ -261,7 +306,7 @@ class HeaDevicesCard extends HeaTableCard {
    * dashes on every row would read as a fault rather than as a question nobody
    * put.
    */
-  _columns() {
+  _fillable() {
     // A column where there is room and a rollover on Paid where there is not,
     // unless the household chose one (HEA-224). The band is still dropped
     // entirely where no row can carry one, which is the condition HEA-194 fixed
@@ -292,8 +337,12 @@ class HeaDevicesCard extends HeaTableCard {
    * Whether the range is a column: as chosen, or by the screen when left on
    * Automatic. On a wide screen the table has room for every figure outright,
    * and hiding the range behind a rollover there only made it harder to find.
+   *
+   * A household who hid the column still has the range, behind Paid: hiding is
+   * about width, and the rollover takes none (HEA-338).
    */
   _rangeAsColumn() {
+    if (this._hidden().has(RANGE.key)) return false;
     const chosen = this._config?.range;
     const asColumn =
       chosen === "column" || (chosen !== "rollover" && !this._isNarrow());
@@ -368,9 +417,12 @@ class HeaDevicesCard extends HeaTableCard {
     return notes.length ? `<div class="disclosure">${notes.join(" ")}</div>` : "";
   }
 
-  /** What the column is where it is shown, and where it went where it is not. */
+  /**
+   * What the column is where it is shown, and where it went where it is not.
+   * Nothing at all where the household hid it: they know where it went.
+   */
   _forgoneNote() {
-    if (!this._hasForgone()) return "";
+    if (!this._hasForgone() || this._hidden().has(FORGONE.key)) return "";
     return this._showsForgone()
       ? this._labels.forgone_note
       : this._labels.forgone_hidden_note;
@@ -422,6 +474,21 @@ class HeaDevicesCardEditor extends HeaCardEditor {
               { value: "rollover", label: labels.editor_range_rollover },
               { value: "column", label: labels.editor_range_column },
             ],
+          },
+        },
+      },
+      // Named as the headings name them, written as keys (HEA-338). The rate's
+      // heading carries a unit built at render time, so it is named plainly here
+      {
+        name: "hide_columns",
+        selector: {
+          select: {
+            multiple: true,
+            mode: "list",
+            options: HIDEABLE.map(({ key, label }) => ({
+              value: key,
+              label: labels[typeof label === "function" ? "rate" : label],
+            })),
           },
         },
       },

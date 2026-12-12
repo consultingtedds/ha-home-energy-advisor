@@ -1337,6 +1337,7 @@
     "card_editor_range_auto": "Automatique : une colonne quand il y a la place",
     "card_editor_range_rollover": "Un survol sur Payé",
     "card_editor_range_column": "Sa propre colonne",
+    "card_editor_hide_columns": "Colonnes à masquer (Appareil et Payé sont toujours affichés)",
     "card_still_accruing": "Le dernier intervalle est encore en cours de comptage, donc sa barre va grandir. Les chiffres sont complets environ vingt minutes après l'heure, le temps laissé aux compteurs pour transmettre.",
     "plan_start_nothing": "Rien : saisir ses plages une par une",
     "plan_price_name": "Prix {number}",

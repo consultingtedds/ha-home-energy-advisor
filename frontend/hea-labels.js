@@ -299,6 +299,7 @@ export const DEFAULTS = Object.freeze({
   editor_range_auto: "Automatic: a column where there is room",
   editor_range_rollover: "A rollover on Paid",
   editor_range_column: "Its own column",
+  editor_hide_columns: "Columns to hide (Device and Paid are always shown)",
 });
 
 /**

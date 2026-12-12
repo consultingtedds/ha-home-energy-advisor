@@ -1337,6 +1337,7 @@
     "card_editor_range_auto": "Automatic: a column where there is room",
     "card_editor_range_rollover": "A rollover on Paid",
     "card_editor_range_column": "Its own column",
+    "card_editor_hide_columns": "Columns to hide (Device and Paid are always shown)",
     "card_still_accruing": "The last interval is still being counted, so its bar will grow. Figures are complete about twenty minutes behind the clock, which is how long meters are given to report.",
     "plan_start_nothing": "Nothing: enter its bands one at a time",
     "plan_price_name": "Price {number}",

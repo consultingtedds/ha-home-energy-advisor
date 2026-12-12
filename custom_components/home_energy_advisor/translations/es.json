@@ -1337,6 +1337,7 @@
     "card_editor_range_auto": "Automático: una columna donde haya espacio",
     "card_editor_range_rollover": "Al pasar sobre Pagado",
     "card_editor_range_column": "Su propia columna",
+    "card_editor_hide_columns": "Columnas que ocultar (Dispositivo y Pagado se muestran siempre)",
     "card_still_accruing": "El último intervalo aún se está contando, así que su barra crecerá. Las cifras están completas unos veinte minutos por detrás del reloj, que es el tiempo que se da a los contadores para informar.",
     "plan_start_nothing": "Nada: introducir sus franjas una a una",
     "plan_price_name": "Precio {number}",

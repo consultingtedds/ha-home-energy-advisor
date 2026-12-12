@@ -102,6 +102,22 @@ in grey, because neither is money anyone paid.
 `sort_by`: `actual_cost` (default), `cost_at_grid_price`, `cost_savings`,
 `energy_used`
 
+`hide_columns`: a list of any of `energy`, `change`, `range`,
+`would_have_paid`, `saved`, `could_have_earned`, `rate`, for a narrower table
+beside other cards. Device and Paid are always shown, and the others keep their
+order. A hidden range moves behind Paid: tap a Paid figure to see it. Hiding a
+column does not change the colours or the totals, which still come from every
+figure. In the card's settings this is **Columns to hide**.
+
+```yaml
+type: custom:hea-devices-card
+hide_columns:
+  - range
+  - would_have_paid
+  - saved
+  - could_have_earned
+```
+
 ### Device costs
 
 ![A bar per device, dearest first, with the grid-price comparison drawn behind each bar](images/card-device-costs.png)
