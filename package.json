@@ -23,6 +23,6 @@
   },
   "overrides": {
     "adm-zip": "^0.6.1",
-    "node-forge": "^1.4.3"
+    "node-forge": "^1.4.4"
   }
 }
