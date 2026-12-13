@@ -22,6 +22,7 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import CONF_NAME, Platform
 
 from . import (
+    bill_check,
     clear_period,
     current_plan,
     history_carry,
@@ -94,6 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HeaConfigEntry) -> bool:
     reset.async_register(hass)
     clear_period.async_register(hass)
     plan_comparison.async_register(hass)
+    bill_check.async_register(hass)
     history_carry.async_register(hass)
     await async_register_cards(hass)
     # Every household has a current plan; one deleted is created again. Until it

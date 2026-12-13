@@ -69,6 +69,7 @@ const TAB_OF = {
   "hea-device-costs-card": "devices",
   "hea-sources-card": "devices",
   "hea-plans-card": "tariffs",
+  "hea-bills-card": "tariffs",
 };
 
 /** Long enough for a tab's cards to be built and fetch their figures. */

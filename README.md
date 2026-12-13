@@ -677,7 +677,9 @@ price still shows up in the period it belongs to. Nothing is changed for you:
 put a wrong price right where it is set, in your price sensor or your plan.
 
 Save the bill to keep it. Opening it again works the check out afresh, and lets
-you correct its figures.
+you correct its figures. Every bill you've saved is also on the dashboard's
+**Tariffs** tab, side by side, so you can see whether a figure stays close bill
+after bill.
 
 ### Settings you can change later
 

@@ -64,6 +64,7 @@ from .const import (
     DOMAIN,
     IMPOSSIBLE_KWH_PER_HOUR,
     SERVICE_COMPARE_PLANS,
+    SUBENTRY_TYPE_BILL,
     SUBENTRY_TYPE_PLAN,
 )
 from .current_plan import current_plan_of
@@ -622,9 +623,16 @@ def _websocket_list_plans(
         if plan_id not in archived
     }
     current = current_plan_of(entries[0]) if entries else None
+    # Counted, not checked, so the dashboard can decide whether to draw the
+    # bills without reading statistics for every bill's dates (HEA-336).
+    bills = sum(
+        subentry.subentry_type == SUBENTRY_TYPE_BILL
+        for subentry in (entries[0].subentries.values() if entries else ())
+    )
     connection.send_result(
         msg["id"],
         {
+            "bills": bills,
             "plans": [
                 {"id": plan_id, "name": tariff.plan.name, "current": False}
                 for plan_id, tariff in plans.items()
@@ -633,7 +641,7 @@ def _websocket_list_plans(
                 [{"id": current.subentry_id, "name": current.title, "current": True}]
                 if current
                 else []
-            )
+            ),
         },
     )
 

@@ -246,6 +246,30 @@ generated dashboard once you have entered a plan to compare, on a Tariffs tab of
 its own: your current plan alone has nothing to be compared with. No
 options beyond the two every card takes.
 
+### Bills checked
+
+Every bill you have entered, checked against what Home Energy Advisor charged for
+its dates, side by side: a column for each bill, newest first, headed by its
+dates, and a row for each figure the bill gives. Each price period has its energy
+and its price, followed by the daily charges, the total and any export. Reading
+along a row shows whether a figure has stayed close bill after bill.
+
+Each cell is how far what was charged is from the bill, such as "-0.6%". Hover
+over or tap it to see both figures. A figure further out than a meter's accuracy
+explains (3% for energy and totals), or more than 1% out for a price or the daily
+charges, is marked **!** and shown in the warning colour. A figure a bill does not give is a dash.
+Under the table, each bill's notes name it by its dates: a day Home Energy
+Advisor's recorded price changed, hours left out because there was no data, or
+why a bill could not be checked at all.
+
+Each bill is checked afresh every time the page opens, so after you fix a price
+or a meter the card shows the new result. Bills are added and changed from the
+integration, with **Add bill**; the card only shows them.
+
+The page's period does not change this card: each bill has its own dates. It
+appears on the generated dashboard's Tariffs tab once you have entered a bill,
+even with no plan to compare. No options beyond the two every card takes.
+
 ### Filter
 
 ![The filter control, a dropdown offering rooms, floors, labels and individual devices](images/card-filter.png)

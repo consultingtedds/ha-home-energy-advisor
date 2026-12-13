@@ -300,6 +300,35 @@ export const DEFAULTS = Object.freeze({
   editor_range_rollover: "A rollover on Paid",
   editor_range_column: "Its own column",
   editor_hide_columns: "Columns to hide (Device and Paid are always shown)",
+  title_bills: "Bills checked",
+  bills_none:
+    "No bills yet. Add one from the Home Energy Advisor integration, with Add bill.",
+  bills_period_energy: "{period}: energy",
+  bills_period_price: "{period}: price",
+  bills_energy: "Energy",
+  bills_price: "Price",
+  bills_daily: "Daily charges",
+  bills_per_day: "{amount}/day",
+  bills_total: "Total",
+  bills_export_energy: "Export: energy",
+  bills_export_price: "Export: price",
+  bills_export_credit: "Export: credit",
+  bills_both: "Bill {bill}, charged {charged}",
+  bills_low: "HEA is low",
+  bills_high: "HEA is high",
+  bills_tolerance:
+    "Each figure is how far what HEA charged is from the bill. ! marks one " +
+    "further out than meter accuracy explains, 3% for energy and totals, or " +
+    "more than 1% out for a price or the daily charges. Hover over or tap a " +
+    "figure to see both.",
+  bills_price_changed: "{bill}: HEA's recorded price for {period} changed on {day}.",
+  bills_left_out: "{bill}: hours with no data were left out, so were not charged.",
+  bills_no_current_plan: "{bill}: there is no current plan to check it against.",
+  bills_no_price:
+    "{bill}: the current plan has no price for some of its days, from {entities}.",
+  bills_no_daily_charge:
+    "{bill}: the current plan has no daily charge yet. Answer its Repair, or " +
+    "give it on the current plan's settings.",
 });
 
 /**

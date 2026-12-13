@@ -371,7 +371,14 @@ function statisticIds(rows, wholeHome) {
   ).filter(Boolean);
   const sources = rows.map((row) => row.profile.source).filter(Boolean);
   return [
-    ...new Set([...concepts, ...wholeHomeIds, ...sources, ...HOUSE_METERS, HOUSE.dayRate]),
+    ...new Set([
+      ...concepts,
+      ...wholeHomeIds,
+      ...sources,
+      ...HOUSE_METERS,
+      HOUSE.dayRate,
+      HOUSE.exportPrice,
+    ]),
   ];
 }
 
@@ -661,17 +668,17 @@ async function importHouse(socket, house, hours) {
     await importOne(socket, statisticId, "kWh", runningTotal(series[index], hours));
   }
 
-  // The day rate, so the Energy Dashboard can cost the import it has just been
-  // given. The night rate is a plain number there, with nothing to record.
-  const dayRate = hours.map((start) => ({
-    start: start.toISOString(),
-    mean: TARIFF.peak,
-    min: TARIFF.peak,
-    max: TARIFF.peak,
-  }));
-  await importOne(socket, HOUSE.dayRate, `${CURRENCY}/kWh`, dayRate, { mean: true });
+  // The day rate and the export price, so the week the meters have just been
+  // given can be priced: by the Energy Dashboard, and by the current plan,
+  // which a bill is checked against (HEA-336). The night rate is a plain
+  // number there, with nothing to record.
+  const flat = (price) =>
+    hours.map((start) => ({ start: start.toISOString(), mean: price, min: price, max: price }));
+  const unit = `${CURRENCY}/kWh`;
+  await importOne(socket, HOUSE.dayRate, unit, flat(TARIFF.peak), { mean: true });
+  await importOne(socket, HOUSE.exportPrice, unit, flat(TARIFF.export), { mean: true });
 
-  return HOUSE_METERS.length + 1;
+  return HOUSE_METERS.length + 2;
 }
 
 /**

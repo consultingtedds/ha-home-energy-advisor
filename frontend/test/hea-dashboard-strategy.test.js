@@ -30,21 +30,22 @@ const generateDashboard = (hass) =>
 const generateView = (hass) =>
   customElements.get(VIEW_TAG).generate({ type: "custom:hea" }, hass);
 
-/** A household that has entered one tariff plan. */
-const withAPlan = (hass) => {
+const CURRENT = { id: "current", name: "Your current plan", current: true };
+
+/** A household that has entered these plans and this many bills. */
+const withListed = (hass, plans, bills) => {
   hass.callWS = vi.fn(async ({ type }) => {
     if (type === "home_energy_advisor/list_plans") {
-      return {
-        plans: [
-          { id: "flat", name: "Flat rate", current: false },
-          { id: "current", name: "Your current plan", current: true },
-        ],
-      };
+      return { plans, ...(bills === undefined ? {} : { bills }) };
     }
     return { resources: {} };
   });
   return hass;
 };
+
+/** A household that has entered one tariff plan. */
+const withAPlan = (hass) =>
+  withListed(hass, [{ id: "flat", name: "Flat rate", current: false }, CURRENT]);
 
 const aHomeOnTheGridAlone = () =>
   aHass({
@@ -189,6 +190,29 @@ describe("the dashboard's tabs", () => {
     const tariffs = views.at(-1);
     expect([tariffs.path, tariffs.title]).toEqual(["tariffs", LABELS.tab_tariffs]);
     expect(layout(tariffs)).toEqual([["custom:hea-plans-card"]]);
+  });
+
+  it("puts the bills under the comparison once a bill is entered", async () => {
+    // Given / When
+    const { views } = await generateDashboard(
+      withListed(hass, [{ id: "flat", name: "Flat rate", current: false }, CURRENT], 2),
+    );
+
+    // Then - each full width, the bills after the plans (HEA-336)
+    expect(layout(views.at(-1))).toEqual([
+      ["custom:hea-plans-card"],
+      ["custom:hea-bills-card"],
+    ]);
+  });
+
+  it("adds the tariffs tab for a bill alone, with no plan to compare", async () => {
+    // Given - a bill is checked against the current plan, which every household
+    // has, so it needs no plan typed
+    const { views } = await generateDashboard(withListed(hass, [CURRENT], 1));
+
+    // Then - the bills, and no comparison with nothing in it
+    expect(views.at(-1).path).toBe("tariffs");
+    expect(layout(views.at(-1))).toEqual([["custom:hea-bills-card"]]);
   });
 
   it("has no tariffs tab where no plan is entered", async () => {
@@ -410,6 +434,16 @@ describe("the single page, for a dashboard already in use", () => {
     // Then - a section of its own after everything else (HEA-255)
     const last = view.sections.at(-1);
     expect(last.cards.map((card) => card.type)).toEqual(["custom:hea-plans-card"]);
+    expect(last.column_span).toBe(view.max_columns);
+  });
+
+  it("adds the bills after it once a bill is entered", async () => {
+    // Given / When
+    const view = await generateView(withListed(hass, [CURRENT], 1));
+
+    // Then
+    const last = view.sections.at(-1);
+    expect(last.cards.map((card) => card.type)).toEqual(["custom:hea-bills-card"]);
     expect(last.column_span).toBe(view.max_columns);
   });
 

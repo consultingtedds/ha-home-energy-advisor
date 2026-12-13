@@ -18,6 +18,11 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.websocket_api import async_register_command
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    websocket_command,
+)
 from homeassistant.const import CONF_NAME
 from homeassistant.util import dt as dt_util
 
@@ -29,11 +34,16 @@ from .const import (
     CONF_BILL_FIXED,
     CONF_BILL_LINE_AMOUNT,
     CONF_BILL_LINE_KWH,
+    CONF_BILL_LINES,
     CONF_BILL_TAXES,
     CONF_BILL_TOTAL,
+    CONF_CURRENCY,
     CONF_PERIOD_FROM,
     CONF_PERIOD_PLAN,
     CONF_PLAN_PERIODS,
+    DEFAULT_CURRENCY,
+    DOMAIN,
+    SUBENTRY_TYPE_BILL,
 )
 from .current_plan import current_plan_of
 from .engine.bill_check import (
@@ -53,10 +63,14 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from datetime import datetime
 
-    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.components.websocket_api.connection import ActiveConnection
+    from homeassistant.config_entries import ConfigEntry, ConfigSubentry
     from homeassistant.core import HomeAssistant
 
     from .engine.plan_pricing import Band
+
+CHECK_BILLS = f"{DOMAIN}/check_bills"
+_REGISTERED = f"{DOMAIN}_check_bills_registered"
 
 
 class Unchecked(StrEnum):
@@ -337,6 +351,118 @@ def _left_out_note(result: BillResult, labels: Mapping[str, str]) -> list[str]:
         for start, end in result.left_out
     )
     return [_text(labels, "bill_left_out").format(stretches=stretches)]
+
+
+def async_register(hass: HomeAssistant) -> None:
+    """Offer every saved bill's check to the card, once however often setup runs.
+
+    Answered on demand, as the plan comparison is: each check is worked out from
+    the current data, as reopening the bill does, so a fix shows at once.
+    """
+    if hass.data.get(_REGISTERED):
+        return
+    async_register_command(hass, _websocket_check_bills)
+    hass.data[_REGISTERED] = True
+
+
+@websocket_command({"type": CHECK_BILLS})
+@async_response
+async def _websocket_check_bills(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Every saved bill's check, newest first, for the card (HEA-336).
+
+    Bills are entries rather than entities, so they are read here rather than
+    through Home Assistant's own commands, which need an administrator.
+    """
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        connection.send_result(msg["id"], {"currency": DEFAULT_CURRENCY, "bills": []})
+        return
+    entry = entries[0]
+    saved = sorted(
+        (
+            subentry
+            for subentry in entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_TYPE_BILL
+        ),
+        key=lambda subentry: subentry.data[CONF_BILL_FIRST_DAY],
+        reverse=True,
+    )
+    connection.send_result(
+        msg["id"],
+        {
+            "currency": entry.data.get(CONF_CURRENCY, DEFAULT_CURRENCY),
+            "bills": [await _checked(hass, entry, bill) for bill in saved],
+        },
+    )
+
+
+async def _checked(
+    hass: HomeAssistant, entry: ConfigEntry, saved: ConfigSubentry
+) -> dict[str, Any]:
+    """One saved bill's check, as the card lays it out."""
+    figures = saved.data
+    start, end = bill_dates(figures)
+    result = await async_check_bill(
+        hass, entry, start, end, bill_from(figures, figures[CONF_BILL_LINES])
+    )
+    first_day = date.fromisoformat(figures[CONF_BILL_FIRST_DAY])
+    last_day = first_day + timedelta(days=int(figures[CONF_BILL_DAYS]) - 1)
+    check = result.check
+    return {
+        "id": saved.subentry_id,
+        "first_day": first_day.isoformat(),
+        "last_day": last_day.isoformat(),
+        "unchecked": result.unchecked.value if result.unchecked else None,
+        "no_price_entities": list(result.no_price_entities),
+        "figures": _figures(check) if check else [],
+        "price_changes": [
+            {"period": change.period, "day": change.day.isoformat()}
+            for change in (check.price_changes if check else ())
+        ],
+        "left_out": [
+            [low.isoformat(), high.isoformat()] for low, high in result.left_out
+        ],
+    }
+
+
+def _figures(check: BillCheck) -> list[dict[str, Any]]:
+    """Each figure, in the order the bill's form shows them."""
+    whole = not check.periods
+    named: list[tuple[str, str | None, Comparison | None]] = [
+        row
+        for period in check.periods
+        for row in (
+            ("energy", period.name, period.energy),
+            ("price", period.name, period.price),
+        )
+    ]
+    named += [
+        ("energy", None, check.energy if whole else None),
+        ("price", None, check.price if whole else None),
+        ("daily", None, check.daily),
+        ("total", None, check.total),
+        ("export_energy", None, check.export_energy),
+        ("export_price", None, check.export_price),
+        ("export_credit", None, check.export_credit),
+    ]
+    return [
+        {
+            "figure": figure,
+            "period": period,
+            "bill": float(comparison.bill),
+            "charged": float(comparison.charged),
+            "difference": (
+                None if comparison.difference is None else float(comparison.difference)
+            ),
+            "verdict": comparison.verdict.value,
+        }
+        for figure, period, comparison in named
+        if comparison is not None
+    ]
 
 
 # The English wording, for a language whose strings have not loaded.

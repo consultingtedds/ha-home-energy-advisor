@@ -152,20 +152,38 @@ const nothingTracked = (hass) => ({
 const PLANS = { type: "custom:hea-plans-card" };
 
 /**
- * Whether the household has entered a plan to compare. Asked of the integration,
- * since a plan is an entry rather than an entity; an integration from before
- * plans existed cannot say, and has none. The current plan the integration keeps
- * is not one: every household has it, and alone it has nothing to be compared
- * with (ADR-0042).
+ * Whether the household has entered a plan to compare, and a bill to check.
+ * Asked of the integration, since both are entries rather than entities; an
+ * integration from before either existed cannot say, and has none. The current
+ * plan the integration keeps is not a plan to compare: every household has it,
+ * and alone it has nothing to be compared with (ADR-0042).
  */
-const hasPlans = async (hass) => {
+const entered = async (hass) => {
   try {
     const listed = await hass.callWS({ type: "home_energy_advisor/list_plans" });
-    return Array.isArray(listed?.plans) && listed.plans.some((plan) => !plan.current);
+    return {
+      plans: Array.isArray(listed?.plans) && listed.plans.some((plan) => !plan.current),
+      // Counted rather than checked: a check reads statistics for the bill's
+      // whole dates, and this only decides whether the card is drawn (HEA-336)
+      bills: (listed?.bills ?? 0) > 0,
+    };
   } catch {
-    return false;
+    return { plans: false, bills: false };
   }
 };
+
+/**
+ * Each bill the household entered, checked, after the comparison (HEA-336). A
+ * bill is checked against the current plan, which every household has, so it
+ * needs no plan typed to be shown.
+ */
+const BILLS = { type: "custom:hea-bills-card" };
+
+/** The plan comparison and the bills, each where the household has some. */
+const tariffSections = ({ plans, bills }) => [
+  ...(plans ? [section([PLANS], MAX_COLUMNS)] : []),
+  ...(bills ? [section([BILLS], MAX_COLUMNS)] : []),
+];
 
 /**
  * A page of sections with the pinned controls. A section left with no card,
@@ -185,14 +203,14 @@ const page = (sections) => ({
  * own, which cannot hold tabs (HEA-257). Unchanged from before the dashboard
  * had them, so nothing on such a page goes missing on upgrade.
  */
-const onePage = (hass, withPlans) => {
+const onePage = (hass, has) => {
   if (readDevices(hass).length === 0) return nothingTracked(hass);
   const gridOnly = isAGridOnlyHome(hass);
   return page([
     section(HEADLINE, MAX_COLUMNS),
     section(forSources(FIGURES, gridOnly), MAX_COLUMNS / 2),
     section(forSources(chartsFor(hass), gridOnly), MAX_COLUMNS / 2),
-    ...(withPlans ? [section([PLANS], MAX_COLUMNS)] : []),
+    ...tariffSections(has),
   ]);
 };
 
@@ -216,7 +234,7 @@ const tab = (hass, { path, titleKey, icon }, sections) => ({
  * keys its period to the dashboard rather than the tab, so a period picked on
  * one is still picked on the next.
  */
-const tabs = (hass, withPlans) => {
+const tabs = (hass, has) => {
   if (readDevices(hass).length === 0) return [nothingTracked(hass)];
   const gridOnly = isAGridOnlyHome(hass);
   const installation = hasAnInstallation(hass, readWholeHome(hass)) ? [INSTALLATION] : [];
@@ -232,11 +250,13 @@ const tabs = (hass, withPlans) => {
       section(forSources([SOURCES], gridOnly), MAX_COLUMNS / 2),
     ]),
   ];
-  if (withPlans) {
+  if (has.plans || has.bills) {
     views.push(
-      tab(hass, { path: "tariffs", titleKey: "tab_tariffs", icon: "mdi:cash-multiple" }, [
-        section([PLANS], MAX_COLUMNS),
-      ]),
+      tab(
+        hass,
+        { path: "tariffs", titleKey: "tab_tariffs", icon: "mdi:cash-multiple" },
+        tariffSections(has),
+      ),
     );
   }
   return views;
@@ -244,15 +264,15 @@ const tabs = (hass, withPlans) => {
 
 /**
  * What every generation needs first: the household's own words, and whether it
- * has a plan to compare.
+ * has a plan to compare or a bill to check.
  *
  * The labels are awaited rather than read synchronously because a strategy runs
  * once per load and has nowhere to re-render from: a card can paint English and
  * correct itself, and this cannot.
  */
 const prepare = async (hass) => {
-  const [, withPlans] = await Promise.all([loadLabels(hass), hasPlans(hass)]);
-  return withPlans;
+  const [, has] = await Promise.all([loadLabels(hass), entered(hass)]);
+  return has;
 };
 
 class HeaDashboardStrategy extends HTMLElement {
