@@ -681,6 +681,28 @@ you correct its figures. Every bill you've saved is also on the dashboard's
 **Tariffs** tab, side by side, so you can see whether a figure stays close bill
 after bill.
 
+### Payback on your installation
+
+To see whether your panels or battery have paid for themselves, and when they
+will, go to **Settings** > **Devices & services** > **Home Energy Advisor** and
+choose **Add installation cost**. Enter each one on its own, so payback follows
+the installation as it grows:
+
+- **A cost**: what you paid for part of it, such as panels, a battery or a
+  replacement inverter, on the day you paid.
+- **A grant**: a one-off grant or subsidy, which lowers what was spent.
+- **A yearly rebate**: an amount paid each year for some years, such as a
+  property tax reduction. Each payment counts on its day.
+- **What it recovered before Home Energy Advisor**: what it saved up to a day,
+  from your own records, for the time before Home Assistant's statistics. Only
+  one of these.
+
+What it saved since is worked out from your statistics, month by month, against
+the plan you would be on without your installation, so mark that plan in its
+settings first (see [Comparing tariff plans](#comparing-tariff-plans)). The
+**Payback** card on the dashboard's summary shows spent, recovered and what is
+left, and after a year, the day it is projected to pay for itself.
+
 ### Settings you can change later
 
 Everything on the house screen - the meters, how your battery charges - can be

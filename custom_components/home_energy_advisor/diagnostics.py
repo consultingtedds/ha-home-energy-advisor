@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .payback import installation_costs
 from .plan_comparison import async_plan_diagnostics
 
 if TYPE_CHECKING:
@@ -40,9 +41,14 @@ async def async_get_config_entry_diagnostics(
     """Return the diagnostics for a config entry.
 
     The tariff plans are read here rather than by the coordinator, because when
-    a market price's statistics begin is a recorder query (HEA-276).
+    a market price's statistics begin is a recorder query (HEA-276). What the
+    installation cost is carried as entered, since payback is worked out from
+    it (HEA-242).
     """
     return {
         **entry.runtime_data.diagnostics(),
         "plans": await async_plan_diagnostics(hass, entry),
+        "installation_costs": [
+            dict(subentry.data) for subentry in installation_costs(entry)
+        ],
     }

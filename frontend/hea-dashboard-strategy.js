@@ -85,8 +85,17 @@ const ABOUT_SOURCES = new Set(["custom:hea-sources-card", "custom:hea-self-suffi
 const forSources = (cards, gridOnly) =>
   gridOnly ? cards.filter((card) => !ABOUT_SOURCES.has(card.type)) : cards;
 
-const chartsFor = (hass) =>
-  hasAnInstallation(hass, readWholeHome(hass)) ? [...CHARTS, INSTALLATION] : CHARTS;
+/**
+ * Payback, after what the installation earned, once a cost is entered
+ * (HEA-242): the installation's whole life beside its period's return.
+ */
+const PAYBACK = { type: "custom:hea-payback-card" };
+
+/** What the installation earned where it has one, and payback where costs are entered. */
+const installationCards = (hass, has) => [
+  ...(hasAnInstallation(hass, readWholeHome(hass)) ? [INSTALLATION] : []),
+  ...(has.costs ? [PAYBACK] : []),
+];
 
 const full = (card) => ({
   ...card,
@@ -166,9 +175,11 @@ const entered = async (hass) => {
       // Counted rather than checked: a check reads statistics for the bill's
       // whole dates, and this only decides whether the card is drawn (HEA-336)
       bills: (listed?.bills ?? 0) > 0,
+      // The same for what the installation cost, which draws payback (HEA-242)
+      costs: (listed?.installation_costs ?? 0) > 0,
     };
   } catch {
-    return { plans: false, bills: false };
+    return { plans: false, bills: false, costs: false };
   }
 };
 
@@ -209,7 +220,7 @@ const onePage = (hass, has) => {
   return page([
     section(HEADLINE, MAX_COLUMNS),
     section(forSources(FIGURES, gridOnly), MAX_COLUMNS / 2),
-    section(forSources(chartsFor(hass), gridOnly), MAX_COLUMNS / 2),
+    section(forSources([...CHARTS, ...installationCards(hass, has)], gridOnly), MAX_COLUMNS / 2),
     ...tariffSections(has),
   ]);
 };
@@ -237,7 +248,7 @@ const tab = (hass, { path, titleKey, icon }, sections) => ({
 const tabs = (hass, has) => {
   if (readDevices(hass).length === 0) return [nothingTracked(hass)];
   const gridOnly = isAGridOnlyHome(hass);
-  const installation = hasAnInstallation(hass, readWholeHome(hass)) ? [INSTALLATION] : [];
+  const installation = installationCards(hass, has);
   const views = [
     tab(hass, { path: "summary", titleKey: "tab_summary", icon: "mdi:view-dashboard" }, [
       section([TOTALS], MAX_COLUMNS),

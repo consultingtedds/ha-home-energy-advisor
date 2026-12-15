@@ -27,6 +27,7 @@ from . import (
     current_plan,
     history_carry,
     impossible_hours,
+    payback,
     plan_comparison,
     reset,
 )
@@ -49,6 +50,7 @@ from .const import (
     SUBENTRY_TYPE_BATTERY,
     SUBENTRY_TYPE_BILL,
     SUBENTRY_TYPE_GRID,
+    SUBENTRY_TYPE_INSTALLATION_COST,
     SUBENTRY_TYPE_PLAN,
 )
 from .coordinator import HeaCoordinator
@@ -67,6 +69,13 @@ if TYPE_CHECKING:
     from .coordinator import HeaConfigEntry
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
+
+# Entries the accounting never reads, so adding or editing one reloads nothing.
+_NOT_ACCOUNTED = (
+    SUBENTRY_TYPE_PLAN,
+    SUBENTRY_TYPE_BILL,
+    SUBENTRY_TYPE_INSTALLATION_COST,
+)
 
 # The pre-ADR-0011 key for the local-generation input, as it still sits in an
 # installed household's .storage. Only the migration below knows this name.
@@ -96,6 +105,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HeaConfigEntry) -> bool:
     clear_period.async_register(hass)
     plan_comparison.async_register(hass)
     bill_check.async_register(hass)
+    payback.async_register(hass)
     history_carry.async_register(hass)
     await async_register_cards(hass)
     # Every household has a current plan; one deleted is created again. Until it
@@ -398,11 +408,12 @@ def _reload_when_the_accounting_changes(
 
 
 def _accounting_inputs(entry: ConfigEntry) -> tuple[object, ...]:
-    """Everything in an entry but its tariff plans and bills.
+    """Everything in an entry but its tariff plans, bills and installation costs.
 
     And whether the price sensors are provided, which creates or removes them;
     once they exist they read the plans live, so editing one reloads nothing.
-    A bill is read only when it is checked (ADR-0049).
+    A bill is read only when it is checked (ADR-0049), and an installation cost
+    only by payback (HEA-242).
     """
     return (
         dict(entry.data),
@@ -410,7 +421,7 @@ def _accounting_inputs(entry: ConfigEntry) -> tuple[object, ...]:
         {
             subentry_id: (subentry.subentry_type, dict(subentry.data))
             for subentry_id, subentry in entry.subentries.items()
-            if subentry.subentry_type not in (SUBENTRY_TYPE_PLAN, SUBENTRY_TYPE_BILL)
+            if subentry.subentry_type not in _NOT_ACCOUNTED
         },
         current_plan.provides_prices(entry),
     )

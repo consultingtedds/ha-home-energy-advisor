@@ -329,6 +329,40 @@ export const DEFAULTS = Object.freeze({
   bills_no_daily_charge:
     "{bill}: the current plan has no daily charge yet. Answer its Repair, or " +
     "give it on the current plan's settings.",
+  title_payback: "Payback",
+  payback_none:
+    "Nothing entered yet. Add what the installation cost from the Home Energy " +
+    "Advisor integration, with Add installation cost.",
+  payback_spent: "Spent",
+  payback_recovered: "Recovered",
+  payback_to_recover: "Still to recover",
+  payback_beyond: "Recovered beyond what it cost",
+  payback_saved: "Saved, from your statistics",
+  payback_typed: "Saved up to {day}, from your records",
+  payback_rebates: "Rebates paid",
+  payback_against: "What it saved is measured against {plan}.",
+  payback_paid_back: "It paid for itself on {day}.",
+  payback_projected: "At the last 12 months' saving, it pays for itself around {day}.",
+  payback_estimate:
+    "An estimate from your own figures, counting rebates still to come on their " +
+    "days. It knows nothing of price changes, wear or repairs to come.",
+  payback_not_on_course:
+    "At the last 12 months' saving, it is not on course to pay for itself.",
+  payback_too_soon:
+    "A date it pays for itself by needs 12 whole months of saving, so it " +
+    "appears on {day}.",
+  payback_unpriced_year:
+    "No date it pays for itself by yet: some of the last 12 months could not be " +
+    "worked out.",
+  payback_no_plan:
+    "To work out what it saved, mark the plan you would be on without your " +
+    "installation, in that plan's settings.",
+  payback_no_data:
+    "{period}: no statistics, so no saving is counted. To cover it, add what " +
+    "the installation recovered before Home Energy Advisor.",
+  payback_not_priced:
+    "{period}: what it saved could not be worked out, because a plan could not " +
+    "be priced. The Tariffs tab says why.",
 });
 
 /**

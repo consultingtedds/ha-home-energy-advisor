@@ -13,6 +13,7 @@ import "./hea-devices-card.js";
 import "./hea-distribution-card.js";
 import "./hea-filter-card.js";
 import "./hea-installation-card.js";
+import "./hea-payback-card.js";
 import "./hea-plans-card.js";
 import "./hea-bills-card.js";
 import "./hea-self-sufficiency-card.js";

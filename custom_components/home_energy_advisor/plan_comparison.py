@@ -65,6 +65,7 @@ from .const import (
     IMPOSSIBLE_KWH_PER_HOUR,
     SERVICE_COMPARE_PLANS,
     SUBENTRY_TYPE_BILL,
+    SUBENTRY_TYPE_INSTALLATION_COST,
     SUBENTRY_TYPE_PLAN,
 )
 from .current_plan import current_plan_of
@@ -625,14 +626,18 @@ def _websocket_list_plans(
     current = current_plan_of(entries[0]) if entries else None
     # Counted, not checked, so the dashboard can decide whether to draw the
     # bills without reading statistics for every bill's dates (HEA-336).
-    bills = sum(
-        subentry.subentry_type == SUBENTRY_TYPE_BILL
-        for subentry in (entries[0].subentries.values() if entries else ())
+    subentries = list(entries[0].subentries.values()) if entries else []
+    bills = sum(subentry.subentry_type == SUBENTRY_TYPE_BILL for subentry in subentries)
+    # And the installation costs, which draw the payback card (HEA-242).
+    costs = sum(
+        subentry.subentry_type == SUBENTRY_TYPE_INSTALLATION_COST
+        for subentry in subentries
     )
     connection.send_result(
         msg["id"],
         {
             "bills": bills,
+            "installation_costs": costs,
             "plans": [
                 {"id": plan_id, "name": tariff.plan.name, "current": False}
                 for plan_id, tariff in plans.items()

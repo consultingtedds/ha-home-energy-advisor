@@ -69,6 +69,23 @@ CONF_BILL_TOTAL: Final = "total"
 # What the export during the bill's days earned, and its kWh if given.
 CONF_BILL_EXPORT_CREDIT: Final = "export_credit"
 CONF_BILL_EXPORT_KWH: Final = "export_kwh"
+# One config subentry per entry of what the installation cost, for payback
+# (HEA-242): its kind, its name, its day and its amount, and a rebate's years.
+# Read by payback only, never by the accounting.
+SUBENTRY_TYPE_INSTALLATION_COST: Final = "installation_cost"
+CONF_COST_KIND: Final = "kind"
+# A cost, on the day it was paid; a grant towards one, which lowers what was
+# spent; a yearly rebate, paid each year from its first payment's day; and what
+# was recovered up to and including a day, for the years the statistics miss.
+COST_KIND_COST: Final = "cost"
+COST_KIND_GRANT: Final = "grant"
+COST_KIND_REBATE: Final = "rebate"
+COST_KIND_RECOVERED: Final = "recovered"
+# A local day, as YYYY-MM-DD: a rebate's first payment, or the last day a
+# recovered amount covers.
+CONF_COST_DAY: Final = "day"
+CONF_COST_AMOUNT: Final = "amount"
+CONF_COST_YEARS: Final = "years"
 # Where a plan was marked as the one the household is on, before the integration
 # kept that plan itself (ADR-0042). Only the migration reads it.
 CONF_PLAN_CURRENT: Final = "current_plan"

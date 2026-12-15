@@ -186,6 +186,38 @@ These are for the whole home, measured against your current tariff, so the
 filter does not narrow this card. It appears on the generated dashboard only if
 you have generation or a battery. No options beyond the two every card takes.
 
+### Payback
+
+What your installation cost, against what it has recovered, over its whole
+life:
+
+- **Spent**: every cost to date, less every grant.
+- **Recovered**: what it saved, worked out from your statistics, with what you
+  entered as recovered before them and any rebates paid, each shown beneath.
+- **Still to recover**, or, once it has paid for itself, how far it has gone
+  beyond what it cost.
+
+Below them, where it stands. Once it has paid for itself, the day it did. Until
+then, after 12 whole months of saving, the day it is projected to, at the last
+12 months' rate with rebates still to come on their days. That is an estimate
+from your own figures, and knows nothing of price changes, wear or repairs to
+come. Before there is a year to go by, the card says when there will be.
+
+The chart draws spent and recovered as two lines, each stepping on the day
+something changed it. A battery bought after the panels have paid for
+themselves shows as a step that starts the climb again.
+
+What it saved is the plan comparison's: the plan you would be on without your
+installation, buying everything from the grid, less what your current plan
+cost. Without a plan marked as that one, nothing is counted, and the card asks
+for it. A month with no statistics is named rather than counted as saving
+nothing.
+
+The page's period does not change this card. It appears on the generated
+dashboard's summary, after what your installation earned, once you have entered
+a cost. Costs are entered from the integration, with **Add installation cost**;
+the card only shows them. No options beyond the two every card takes.
+
 ### Compare tariff plans
 
 What each tariff plan you have entered would have cost over the period, cheapest

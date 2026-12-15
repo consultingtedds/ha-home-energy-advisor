@@ -33,10 +33,14 @@ const generateView = (hass) =>
 const CURRENT = { id: "current", name: "Your current plan", current: true };
 
 /** A household that has entered these plans and this many bills. */
-const withListed = (hass, plans, bills) => {
+const withListed = (hass, plans, bills, costs) => {
   hass.callWS = vi.fn(async ({ type }) => {
     if (type === "home_energy_advisor/list_plans") {
-      return { plans, ...(bills === undefined ? {} : { bills }) };
+      return {
+        plans,
+        ...(bills === undefined ? {} : { bills }),
+        ...(costs === undefined ? {} : { installation_costs: costs }),
+      };
     }
     return { resources: {} };
   });
@@ -165,6 +169,21 @@ describe("the dashboard's tabs", () => {
       summary.max_columns,
       summary.max_columns / 2,
       summary.max_columns / 2,
+    ]);
+  });
+
+  it("puts payback under what the installation earned once a cost is entered", async () => {
+    // Given - a home with generation, and the panels' cost entered
+    hass.states["sensor.whole_home_cost_savings"] = { state: "4.04", attributes: {} };
+
+    // When
+    const { views } = await generateDashboard(withListed(hass, [CURRENT], 0, 1));
+
+    // Then
+    expect(layout(views[0])[1]).toEqual([
+      "custom:hea-cost-over-time-card",
+      "custom:hea-installation-card",
+      "custom:hea-payback-card",
     ]);
   });
 
@@ -378,6 +397,20 @@ describe("the single page, for a dashboard already in use", () => {
       "custom:hea-distribution-card",
       "custom:hea-self-sufficiency-card",
       "custom:hea-installation-card",
+    ]);
+  });
+
+  it("adds payback after what the installation earned once a cost is entered", async () => {
+    // Given
+    hass.states["sensor.whole_home_cost_savings"] = { state: "4.04", attributes: {} };
+
+    // When
+    const view = await generateView(withListed(hass, [CURRENT], 0, 2));
+
+    // Then
+    expect(view.sections[2].cards.map((card) => card.type).slice(-2)).toEqual([
+      "custom:hea-installation-card",
+      "custom:hea-payback-card",
     ]);
   });
 

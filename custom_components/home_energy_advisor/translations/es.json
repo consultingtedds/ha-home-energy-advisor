@@ -209,6 +209,73 @@
         "reconfigure_successful": "Las cifras de la factura están corregidas."
       }
     },
+    "installation_cost": {
+      "initiate_flow": {
+        "user": "Añadir coste de la instalación",
+        "reconfigure": "Corregir"
+      },
+      "entry_type": "Coste de la instalación",
+      "step": {
+        "user": {
+          "title": "Lo que costó la instalación",
+          "description": "La amortización compara lo que costó tu instalación con lo que ya ha recuperado. Introduce cada coste y cada subvención por separado, para que siga a la instalación a medida que crece, como unas placas un año y una batería después.",
+          "menu_options": {
+            "cost": "Un coste",
+            "grant": "Una subvención para un coste",
+            "rebate": "Una bonificación anual",
+            "recovered": "Lo que recuperó antes de Home Energy Advisor"
+          }
+        },
+        "cost": {
+          "title": "Un coste",
+          "description": "Lo que pagaste por una parte de la instalación, como las placas, una batería o un inversor de recambio.",
+          "data": {
+            "name": "Nombre",
+            "day": "Día del pago",
+            "amount": "Importe"
+          },
+          "data_description": {
+            "name": "Como Placas o Batería.",
+            "amount": "Lo que pagaste, antes de cualquier subvención. Introduce la subvención por separado."
+          }
+        },
+        "grant": {
+          "title": "Una subvención",
+          "description": "Una subvención o ayuda única para la instalación. Reduce lo gastado desde el día en que se cobró.",
+          "data": {
+            "name": "Nombre",
+            "day": "Día del cobro",
+            "amount": "Importe"
+          }
+        },
+        "rebate": {
+          "title": "Una bonificación anual",
+          "description": "Un importe que se cobra cada año durante varios años, como una reducción de un impuesto sobre la vivienda. Cada pago cuenta como recuperado en su día.",
+          "data": {
+            "name": "Nombre",
+            "day": "Primer pago",
+            "amount": "Importe cada año",
+            "years": "Años"
+          }
+        },
+        "recovered": {
+          "title": "Lo que recuperó antes de Home Energy Advisor",
+          "description": "Home Energy Advisor calcula lo que ahorró la instalación a partir de las estadísticas que guarda Home Assistant. Para el tiempo anterior a esas estadísticas, introduce lo que ahorró hasta un día, según tus propios registros. Las bonificaciones introducidas por separado no forman parte de ello.",
+          "data": {
+            "name": "Nombre",
+            "day": "Hasta el día, incluido",
+            "amount": "Importe ahorrado"
+          },
+          "data_description": {
+            "day": "La amortización calcula el ahorro a partir del día siguiente."
+          }
+        }
+      },
+      "abort": {
+        "recovered_once": "Lo que recuperó la instalación antes de Home Energy Advisor ya está introducido. Abre esa entrada para corregirla.",
+        "reconfigure_successful": "La entrada está corregida."
+      }
+    },
     "grid": {
       "initiate_flow": {
         "user": "Añadir contador de red",
@@ -1359,6 +1426,25 @@
     "card_bills_no_current_plan": "{bill}: no hay una tarifa actual con la que comprobarla.",
     "card_bills_no_price": "{bill}: la tarifa actual no tiene precio para algunos de sus días, de {entities}.",
     "card_bills_no_daily_charge": "{bill}: la tarifa actual aún no tiene cargo diario. Responde a su reparación, o indícalo en los ajustes de la tarifa actual.",
+    "card_title_payback": "Amortización",
+    "card_payback_none": "Aún no hay nada introducido. Añade lo que costó la instalación desde la integración Home Energy Advisor, con Añadir coste de la instalación.",
+    "card_payback_spent": "Gastado",
+    "card_payback_recovered": "Recuperado",
+    "card_payback_to_recover": "Falta por recuperar",
+    "card_payback_beyond": "Recuperado por encima de lo que costó",
+    "card_payback_saved": "Ahorrado, según tus estadísticas",
+    "card_payback_typed": "Ahorrado hasta el {day}, según tus registros",
+    "card_payback_rebates": "Bonificaciones cobradas",
+    "card_payback_against": "Lo ahorrado se mide frente a {plan}.",
+    "card_payback_paid_back": "Se amortizó el {day}.",
+    "card_payback_projected": "Al ahorro de los últimos 12 meses, se amortiza hacia el {day}.",
+    "card_payback_estimate": "Una estimación a partir de tus propias cifras, contando las bonificaciones por cobrar en sus días. No sabe nada de cambios de precio, desgaste ni reparaciones futuras.",
+    "card_payback_not_on_course": "Al ahorro de los últimos 12 meses, no va camino de amortizarse.",
+    "card_payback_too_soon": "Una fecha de amortización necesita 12 meses completos de ahorro, así que aparece el {day}.",
+    "card_payback_unpriced_year": "Aún no hay fecha de amortización: algunos de los últimos 12 meses no se han podido calcular.",
+    "card_payback_no_plan": "Para calcular lo que ahorró, marca la tarifa que tendrías sin tu instalación, en los ajustes de esa tarifa.",
+    "card_payback_no_data": "{period}: sin estadísticas, así que no se cuenta ningún ahorro. Para cubrirlo, añade lo que recuperó la instalación antes de Home Energy Advisor.",
+    "card_payback_not_priced": "{period}: no se ha podido calcular lo ahorrado, porque una tarifa no se ha podido valorar. La pestaña Tarifas dice por qué.",
     "card_still_accruing": "El último intervalo aún se está contando, así que su barra crecerá. Las cifras están completas unos veinte minutos por detrás del reloj, que es el tiempo que se da a los contadores para informar.",
     "plan_start_nothing": "Nada: introducir sus franjas una a una",
     "plan_price_name": "Precio {number}",

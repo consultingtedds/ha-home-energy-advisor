@@ -209,6 +209,73 @@
         "reconfigure_successful": "The bill's figures are corrected."
       }
     },
+    "installation_cost": {
+      "initiate_flow": {
+        "user": "Add installation cost",
+        "reconfigure": "Correct"
+      },
+      "entry_type": "Installation cost",
+      "step": {
+        "user": {
+          "title": "What the installation cost",
+          "description": "Payback compares what your installation cost with what it has recovered. Enter each cost and each grant on its own, so it follows the installation as it grows, such as panels one year and a battery later.",
+          "menu_options": {
+            "cost": "A cost",
+            "grant": "A grant towards a cost",
+            "rebate": "A yearly rebate",
+            "recovered": "What it recovered before Home Energy Advisor"
+          }
+        },
+        "cost": {
+          "title": "A cost",
+          "description": "What you paid for part of the installation, such as panels, a battery, or a replacement inverter.",
+          "data": {
+            "name": "Name",
+            "day": "Day paid",
+            "amount": "Amount"
+          },
+          "data_description": {
+            "name": "Such as Panels or Battery.",
+            "amount": "What you paid, before any grant. Enter the grant on its own."
+          }
+        },
+        "grant": {
+          "title": "A grant",
+          "description": "A one-off grant or subsidy towards the installation. It lowers what was spent from the day it was paid.",
+          "data": {
+            "name": "Name",
+            "day": "Day paid",
+            "amount": "Amount"
+          }
+        },
+        "rebate": {
+          "title": "A yearly rebate",
+          "description": "An amount paid each year for a number of years, such as a property tax reduction. Each payment counts as recovered on its day.",
+          "data": {
+            "name": "Name",
+            "day": "First payment",
+            "amount": "Amount each year",
+            "years": "Years"
+          }
+        },
+        "recovered": {
+          "title": "What it recovered before Home Energy Advisor",
+          "description": "Home Energy Advisor works out what the installation saved from the statistics Home Assistant keeps. For the time before those statistics, enter what it saved up to a day, from your own records. Rebates entered on their own are not part of it.",
+          "data": {
+            "name": "Name",
+            "day": "Up to and including",
+            "amount": "Amount saved"
+          },
+          "data_description": {
+            "day": "Payback works out the saving from the day after."
+          }
+        }
+      },
+      "abort": {
+        "recovered_once": "What the installation recovered before Home Energy Advisor is already entered. Open that entry to correct it.",
+        "reconfigure_successful": "The entry is corrected."
+      }
+    },
     "grid": {
       "initiate_flow": {
         "user": "Add grid meter",
@@ -1359,6 +1426,25 @@
     "card_bills_no_current_plan": "{bill}: there is no current plan to check it against.",
     "card_bills_no_price": "{bill}: the current plan has no price for some of its days, from {entities}.",
     "card_bills_no_daily_charge": "{bill}: the current plan has no daily charge yet. Answer its Repair, or give it on the current plan's settings.",
+    "card_title_payback": "Payback",
+    "card_payback_none": "Nothing entered yet. Add what the installation cost from the Home Energy Advisor integration, with Add installation cost.",
+    "card_payback_spent": "Spent",
+    "card_payback_recovered": "Recovered",
+    "card_payback_to_recover": "Still to recover",
+    "card_payback_beyond": "Recovered beyond what it cost",
+    "card_payback_saved": "Saved, from your statistics",
+    "card_payback_typed": "Saved up to {day}, from your records",
+    "card_payback_rebates": "Rebates paid",
+    "card_payback_against": "What it saved is measured against {plan}.",
+    "card_payback_paid_back": "It paid for itself on {day}.",
+    "card_payback_projected": "At the last 12 months' saving, it pays for itself around {day}.",
+    "card_payback_estimate": "An estimate from your own figures, counting rebates still to come on their days. It knows nothing of price changes, wear or repairs to come.",
+    "card_payback_not_on_course": "At the last 12 months' saving, it is not on course to pay for itself.",
+    "card_payback_too_soon": "A date it pays for itself by needs 12 whole months of saving, so it appears on {day}.",
+    "card_payback_unpriced_year": "No date it pays for itself by yet: some of the last 12 months could not be worked out.",
+    "card_payback_no_plan": "To work out what it saved, mark the plan you would be on without your installation, in that plan's settings.",
+    "card_payback_no_data": "{period}: no statistics, so no saving is counted. To cover it, add what the installation recovered before Home Energy Advisor.",
+    "card_payback_not_priced": "{period}: what it saved could not be worked out, because a plan could not be priced. The Tariffs tab says why.",
     "card_still_accruing": "The last interval is still being counted, so its bar will grow. Figures are complete about twenty minutes behind the clock, which is how long meters are given to report.",
     "plan_start_nothing": "Nothing: enter its bands one at a time",
     "plan_price_name": "Price {number}",
