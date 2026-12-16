@@ -48,7 +48,7 @@ from .allocation import (
     ProportionalAllocationStrategy,
     split_by_source,
 )
-from .battery_ledger import BatteryLedger
+from .battery_ledger import BatteryLedger, Withdrawal
 from .battery_shares import BatteryLoss, BatteryMeters, BatteryShares
 from .debt_ledger import DebtLedger, Settlement
 from .energy_source import (
@@ -1851,8 +1851,21 @@ class Accountant:
         if retained.house_metered:
             self._correct_metered(role, retained, kwh, start)
         elif (kind := _RAISES_CONSUMPTION.get(role)) is not None:
-            self._correct_house(kind, retained, kwh)
+            withdrawn = self._withdraw_late(kwh) if kind is SourceKind.BATTERY else None
+            self._correct_house(kind, retained, kwh, withdrawn)
             self._weigh_late_house(start, kwh)
+
+    def _withdraw_late(self, kwh: Decimal) -> Withdrawal:
+        """Take a late discharge out of the battery, as a live one is when it closes.
+
+        The interval it served closed without it, so that interval's battery
+        price is no guide: where nothing discharged then, it is nothing, and the
+        energy would be charged as free while the ledger went on holding it, to
+        be written off later as a loss (HEA-340, discussion 69). Counted in the
+        metered discharge too, or the loss measurement would claim it.
+        """
+        self._metered_discharge += kwh
+        return self._battery.discharge(kwh)
 
     def _correct_metered(
         self,
@@ -1913,7 +1926,11 @@ class Accountant:
         retained.displaced += kwh - remaining
 
     def _correct_house(
-        self, kind: SourceKind, retained: _RetainedBucket, kwh: Decimal
+        self,
+        kind: SourceKind,
+        retained: _RetainedBucket,
+        kwh: Decimal,
+        withdrawn: Withdrawal | None = None,
     ) -> None:
         """Add energy a house meter reported late to the interval it served.
 
@@ -1925,9 +1942,13 @@ class Accountant:
 
         What it *cost* follows the source, not the bucket's blend. Energy off the
         grid is charged at the import price the bucket settled at; generation was
-        free then and is free now; a discharge is charged what that interval's
-        battery energy cost. The counterfactual is the import price either way,
-        so late generation shows up as saving rather than as spending.
+        free then and is free now. A discharge already taken out of the battery
+        when the interval closed is charged what that interval's battery energy
+        cost; one taken out only now is charged what ``withdrawn`` says it cost,
+        and carries its sunshine and forgone export the same way. The
+        counterfactual is the import price either way, so late generation shows
+        up as saving rather than as spending, and a late discharge's saving is
+        the battery's.
 
         Where the interval closed with devices drawing more than its meters had
         reported, this is the energy they drew, and it is already in the
@@ -1939,22 +1960,34 @@ class Accountant:
         if kwh <= 0:
             return
         unit_price = _MARGINAL_PRICE_OF[kind](retained)
+        forgone_prices = retained.forgone_prices
+        solar_shares = retained.solar_shares
+        if withdrawn is not None:
+            unit_price = withdrawn.cost / kwh
+            forgone_prices = {
+                **forgone_prices,
+                SourceKind.BATTERY: withdrawn.forgone / kwh,
+            }
+            solar_shares = {
+                **solar_shares,
+                SourceKind.BATTERY: withdrawn.solar_kwh / kwh,
+            }
         overdrawn = max(Decimal(0), retained.draw - retained.consumption)
         settlement = self._debts.repay(min(kwh, overdrawn), unit_price)
         self._release(settlement, Decimal(1 if kind is SourceKind.BATTERY else 0))
-        self._source_repaid(
-            settlement, {kind: kwh}, retained.forgone_prices, retained.solar_shares
-        )
+        self._source_repaid(settlement, {kind: kwh}, forgone_prices, solar_shares)
         grew = kwh - settlement.kwh
         actual = grew * unit_price
         naive = grew * retained.import_price
         self._house.energy_kwh += grew
-        self._house.add_by_source(
-            {kind: grew}, retained.forgone_prices, retained.solar_shares
-        )
+        self._house.add_by_source({kind: grew}, forgone_prices, solar_shares)
         self._house.actual_cost += actual
         self._house.naive_cost += naive
         self._house.cost_savings += naive - actual
+        # The battery's, as a debt it repays is above: Generation saved is what
+        # is left of the saving once the battery's is taken off (HEA-340).
+        if kind is SourceKind.BATTERY:
+            self._house.battery_savings += naive - actual
         # So a further late portion for the same interval sees the headroom this
         # one created, rather than funding itself against a stale figure.
         retained.consumption += kwh

@@ -316,6 +316,84 @@ def test_a_late_import_charges_what_it_cost_over_the_sunshine_it_replaced() -> N
     assert totals.energy_from_generation == published.energy_from_generation
 
 
+def a_battery_home_without_a_house_meter() -> Accountant:
+    """Import, generation and a battery metered; consumption derived from them.
+
+    The shape of discussion 69: no house meter, and no device drawing, so a late
+    discharge repays no debt and must be priced on its own.
+    """
+    return a_home(
+        {
+            SourceRole.GRID_IMPORT: GRID_IMPORT,
+            SourceRole.GENERATION: GENERATION,
+            SourceRole.BATTERY_CHARGE: BATTERY_CHARGE,
+            SourceRole.BATTERY_DISCHARGE: BATTERY_DISCHARGE,
+        },
+        unread=(BATTERY_DISCHARGE,),
+    )
+
+
+def an_evening_on_the_battery(*, discharge_reported_live: bool) -> Accountant:
+    """1 kWh stored off-peak, half of it sunshine, then three hours on it at peak.
+
+    The grid trickles throughout, as a smart meter's reading does, so intervals
+    keep closing whether or not the battery's own meter has said anything.
+    """
+    acc = a_battery_home_without_a_house_meter()
+    acc.record_price(at(0), OFF_PEAK)
+    for minute in range(5, 35, 5):
+        stored = Decimal("0.2") * (minute // 5)
+        acc.observe(BATTERY_CHARGE, at(minute), min(stored, Decimal(1)))
+        acc.observe(GENERATION, at(minute), min(stored / 2, Decimal("0.5")))
+        acc.observe(GRID_IMPORT, at(minute), min(stored / 2, Decimal("0.5")))
+        acc.finalize(at(minute))
+    acc.record_price(at(30), TARIFF)
+    acc.observe(BATTERY_DISCHARGE, at(30), Decimal(0))
+    trickle = Decimal("0.01")
+    evening = 3 * HOUR
+    for minute in range(35, 30 + evening + 5, 5):
+        intervals = (minute - 30) // 5
+        acc.observe(GRID_IMPORT, at(minute), Decimal("0.5") + trickle * intervals)
+        acc.observe(BATTERY_CHARGE, at(minute), Decimal(1))
+        acc.observe(GENERATION, at(minute), Decimal("0.5"))
+        if discharge_reported_live:
+            discharged = Decimal("0.9") * intervals / (evening // 5)
+            acc.observe(BATTERY_DISCHARGE, at(minute), discharged)
+        acc.finalize(at(minute))
+    if not discharge_reported_live:
+        acc.observe(BATTERY_DISCHARGE, at(30 + evening), Decimal("0.9"))
+    long_after(acc, 30 + evening)
+    return acc
+
+
+def test_a_late_discharge_is_priced_as_if_it_had_been_reported_live() -> None:
+    # Given - the same evening twice, the battery's meter reporting as it went
+    # once, and the second time saying nothing until the evening was over, by
+    # when every interval it served had closed
+    live = an_evening_on_the_battery(discharge_reported_live=True)
+
+    # When
+    late = an_evening_on_the_battery(discharge_reported_live=False)
+
+    # Then - the house used the battery at what it cost to store, half of it
+    # sunshine, and every penny saved against the peak is the battery's, however
+    # late its meter said so (discussion 69)
+    on_time, reported_late = live.totals().whole_home, late.totals().whole_home
+    assert on_time.battery_savings == on_time.cost_savings
+    assert reported_late.energy_kwh == on_time.energy_kwh
+    assert reported_late.actual_cost == on_time.actual_cost
+    assert reported_late.cost_savings == on_time.cost_savings
+    assert reported_late.battery_savings == on_time.battery_savings
+    assert reported_late.energy_from_battery == on_time.energy_from_battery
+    assert reported_late.energy_from_battery_solar == Decimal("0.45")
+    # ...and the energy has left the battery's books, not stayed to be written
+    # off later as a loss
+    assert (
+        late.battery_diagnostics()["stored_kwh"]
+        == live.battery_diagnostics()["stored_kwh"]
+    )
+
+
 def test_a_house_reading_past_the_ring_is_dropped_but_says_so() -> None:
     # Given - a ring a quarter of an hour deep, under an hour of closed intervals
     acc = a_house_metered_home(AccountingWindows(retention=timedelta(minutes=15)))
