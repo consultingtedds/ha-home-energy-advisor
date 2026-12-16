@@ -3,8 +3,9 @@
 Each entry is its own: a cost, a grant, a yearly rebate, or what was recovered
 before the statistics reach, at most one of those. None of them is read by the
 accounting. Payback works out what the installation saved month by month, as
-the plan comparison does against the plan marked as the one the household
-would be on without it, and a month it cannot work out says why.
+the plan comparison does: against the plan marked as the one the household
+would be on without it, or the current plan where none is (HEA-341). A month it
+cannot work out says why.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from custom_components.home_energy_advisor.const import (
     CONF_COST_YEARS,
     CONF_GENERATION_ENTITY,
     CONF_HOUSE_CONSUMPTION_ENTITY,
+    CONF_PLAN_FOLLOWS,
     CONF_PLAN_WITHOUT_INSTALLATION,
     COST_KIND_COST,
     COST_KIND_GRANT,
@@ -275,7 +277,9 @@ async def test_a_month_before_the_statistics_says_there_were_none(
     ]
 
 
-async def test_with_no_plan_marked_the_months_say_so(hass: HomeAssistant) -> None:
+async def test_with_no_plan_marked_the_current_plan_measures_it(
+    hass: HomeAssistant,
+) -> None:
     # Given panels, and no plan marked as the one without the installation
     entry = await _home(hass)
     await _save(hass, entry, COST_KIND_COST, _PANELS)
@@ -283,8 +287,55 @@ async def test_with_no_plan_marked_the_months_say_so(hass: HomeAssistant) -> Non
     # When
     result = await async_payback(hass, entry, _TOMORROW)
 
+    # Then it is measured against the current plan buying everything from the
+    # grid, as the comparison measures it, and says so (HEA-341)
+    compared = await async_compare_plans(
+        hass,
+        entry,
+        dt_util.start_of_local_day(_DAY),
+        dt_util.start_of_local_day(_TOMORROW + timedelta(days=1)),
+    )
+    measure = compared["installation"]
+    assert measure["current"] is True
+    assert measure["saved"] > 0
+    assert result["plan"] == measure["plan"]
+    assert result["plan_current"] is True
+    assert result["saved"] == pytest.approx(measure["saved"])
+    assert result["unpriced"] == []
+
+
+async def test_a_marked_plan_is_not_the_current_one(hass: HomeAssistant) -> None:
+    # Given the flat offer marked
+    entry = await _home(hass)
+    _mark_without_installation(hass, entry)
+    await _save(hass, entry, COST_KIND_COST, _PANELS)
+
+    # When
+    result = await async_payback(hass, entry, _TOMORROW)
+
+    # Then
+    assert result["plan"] == "Flat offer"
+    assert result["plan_current"] is False
+
+
+async def test_with_no_plan_at_all_the_months_say_so(hass: HomeAssistant) -> None:
+    # Given panels, no plan marked, and the current plan removed
+    entry = await _home(hass)
+    await _save(hass, entry, COST_KIND_COST, _PANELS)
+    (current,) = (
+        subentry
+        for subentry in entry.subentries.values()
+        if subentry.data.get(CONF_PLAN_FOLLOWS)
+    )
+    hass.config_entries.async_remove_subentry(entry, current.subentry_id)
+    await hass.async_block_till_done()
+
+    # When
+    result = await async_payback(hass, entry, _TOMORROW)
+
     # Then
     assert result["plan"] is None
+    assert result["plan_current"] is False
     assert result["saved"] == 0
     assert result["unpriced"] == [
         {

@@ -2040,6 +2040,7 @@ async def test_the_installation_is_measured_against_the_plan_ticked_without_it(
     assert result["installation"] == {
         "id": flat["id"],
         "plan": "Flat rate",
+        "current": False,
         "without_installation": pytest.approx(without),
         "paid": pytest.approx(paid),
         "saved": pytest.approx(without - paid),
@@ -2047,16 +2048,52 @@ async def test_the_installation_is_measured_against_the_plan_ticked_without_it(
 
 
 @pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
-async def test_nothing_is_said_of_the_installation_with_no_plan_ticked(
+async def test_with_no_plan_ticked_the_current_plan_measures_the_installation(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator
 ) -> None:
-    # Given
+    # Given - two offers, neither ticked as the plan without the installation
     await _installed_home(hass, _FLAT, _OFFER)
 
     # When
     result = await _compare(hass_ws_client, hass)
 
-    # Then - never the cheapest offer chosen for it, unasked
+    # Then - the current plan buying everything from the grid, 3.5 kWh at its
+    # own prices and its daily charge, less what it actually cost: never the
+    # cheapest offer chosen for it, unasked, and never a plan typed years ago
+    # whose prices nobody pays any more (HEA-341)
+    without = 3.5 * 0.2 + 0.3
+    paid = 2.5 * 0.2 + 0.3
+    current = _by_name(result)[_CURRENT]
+    assert result["installation"] == {
+        "id": current["id"],
+        "plan": _CURRENT,
+        "current": True,
+        "without_installation": pytest.approx(without),
+        "paid": pytest.approx(paid),
+        "saved": pytest.approx(without - paid),
+    }
+
+
+@pytest.mark.usefixtures("recorder_mock", "_a_recorded_day")
+async def test_a_grid_only_home_has_no_installation_to_measure(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Given - no generation and no battery
+    _calendar(hass, [])
+    await _set_up(
+        hass,
+        _home_with(
+            {},
+            (SUBENTRY_TYPE_GRID, _GRID),
+            _current_plan(**{CONF_PLAN_DAILY_CHARGE: 0.3}),
+            (SUBENTRY_TYPE_PLAN, _FLAT),
+        ),
+    )
+
+    # When
+    result = await _compare(hass_ws_client, hass)
+
+    # Then
     assert "installation" not in result
 
 
@@ -2105,6 +2142,7 @@ async def test_the_installation_waits_for_the_current_plan_s_daily_charge(
     assert result["installation"] == {
         "id": _by_name(result)["Flat rate"]["id"],
         "plan": "Flat rate",
+        "current": False,
     }
 
 

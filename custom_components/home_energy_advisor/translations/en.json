@@ -434,7 +434,7 @@
             "import_price_multiply": "For a wholesale price: what the price and the amount added are multiplied by, such as 1.21 for 21% VAT.",
             "prices": "Each price the plan charges, named as the offer names it, per kWh in your currency: 0.4371, not 43.71 cents. A price can pay its own export price at the hours it applies, if the plan pays more then, and an export allowance if it pays that only on the first kWh exported each day at those hours; beyond it, export earns the plan's export price. Leave the list empty for a plan importing at a market price.",
             "archived": "Leave this plan out of the comparison, to keep the table to the offers you're weighing. It still prices the days you were on it.",
-            "plan_without_installation": "Tick the plan you'd choose if you had no generation or battery. What your installation saved you is measured against it: buying everything from the grid on this plan, less what you paid. Only one plan can be ticked: ticking it here unticks it on any other."
+            "plan_without_installation": "Optional. Tick the plan you'd choose if you had no generation or battery. What your installation saved you is measured against it: buying everything from the grid on this plan, less what you paid. With none ticked, it's measured against your current plan, which follows the prices you actually pay. Only one plan can be ticked: ticking it here unticks it on any other."
           }
         },
         "reconfigure": {
@@ -476,7 +476,7 @@
             "import_price_multiply": "For a wholesale price: what the price and the amount added are multiplied by, such as 1.21 for 21% VAT.",
             "prices": "Each price the plan charges, named as the offer names it, per kWh in your currency: 0.4371, not 43.71 cents. A price can pay its own export price at the hours it applies, if the plan pays more then, and an export allowance if it pays that only on the first kWh exported each day at those hours; beyond it, export earns the plan's export price. Leave the list empty for a plan importing at a market price.",
             "archived": "Leave this plan out of the comparison, to keep the table to the offers you're weighing. It still prices the days you were on it.",
-            "plan_without_installation": "Tick the plan you'd choose if you had no generation or battery. What your installation saved you is measured against it: buying everything from the grid on this plan, less what you paid. Only one plan can be ticked: ticking it here unticks it on any other."
+            "plan_without_installation": "Optional. Tick the plan you'd choose if you had no generation or battery. What your installation saved you is measured against it: buying everything from the grid on this plan, less what you paid. With none ticked, it's measured against your current plan, which follows the prices you actually pay. Only one plan can be ticked: ticking it here unticks it on any other."
           }
         },
         "band": {
@@ -1334,6 +1334,8 @@
     "card_plans_daily_missing": "Not given yet",
     "card_plans_installation_saved": "Your installation saved you {saved}: on {plan}, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
     "card_plans_installation_cost_more": "Your installation cost you {saved} more: on {plan}, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
+    "card_plans_installation_saved_current": "Your installation saved you {saved}: at your current plan's prices, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
+    "card_plans_installation_cost_more_current": "Your installation cost you {saved} more: at your current plan's prices, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
     "card_plans_installation_hint": "To see what your installation saved you, tick The plan I'd be on without my installation in that plan's settings.",
     "card_plans_demand": "Demand charges",
     "card_plans_demand_missing": "No reading",
@@ -1436,6 +1438,7 @@
     "card_payback_typed": "Saved up to {day}, from your records",
     "card_payback_rebates": "Rebates paid",
     "card_payback_against": "What it saved is measured against {plan}.",
+    "card_payback_against_current": "What it saved is measured against your current plan, buying everything from the grid. If you would be on another plan without your installation, mark it in that plan's settings.",
     "card_payback_paid_back": "It paid for itself on {day}.",
     "card_payback_projected": "At the last 12 months' saving, it pays for itself around {day}.",
     "card_payback_estimate": "An estimate from your own figures, counting rebates still to come on their days. It knows nothing of price changes, wear or repairs to come.",

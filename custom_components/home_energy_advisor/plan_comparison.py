@@ -926,15 +926,20 @@ async def _installation(
     everything: Mapping[str, TariffPlan],
     plans: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """What the installation saved, against the plan ticked as without it.
+    """What the installation saved, against the plan it is measured by.
 
     That plan bought everything from the grid, less what the current plan
     actually cost: a home can choose a plan it would not without its
-    installation, and that choice is part of what it saves (HEA-306). An
-    archived plan still measures it. Held, naming the plan, until both are
-    priced and the current plan has its daily charge, which would otherwise
-    make it read cheaper and the saving larger. Nothing where no plan is ticked.
+    installation, and that choice is part of what it saves (HEA-306). It is the
+    plan ticked as the one without the installation, where one is; an archived
+    plan still measures it. Otherwise it is the current plan itself, which
+    follows the recorded prices and so never measures against prices nobody
+    pays any more, as a plan typed years ago would (HEA-341). Held, naming the
+    plan, until both are priced and the current plan has its daily charge,
+    which would otherwise make it read cheaper and the saving larger. Nothing
+    where there is no installation to measure.
     """
+    current = next((row for row in plans if row.get("current")), None)
     plan_id = next(
         (
             subentry_id
@@ -944,18 +949,21 @@ async def _installation(
         ),
         None,
     )
-    if plan_id is None:
+    if plan_id is not None:
+        tariff = everything[plan_id]
+        row = next((row for row in plans if row["id"] == plan_id), None)
+        if row is None:
+            followed = [e for e in (tariff.import_entity, tariff.export_entity) if e]
+            row = await _plan_row(
+                basis, tariff, {"id": plan_id, "name": tariff.plan.name}, followed
+            )
+        name = tariff.plan.name
+    elif current is not None and "without_installation" in current:
+        plan_id, row, name = current["id"], current, current["name"]
+    else:
         return {}
-    tariff = everything[plan_id]
-    row = next((row for row in plans if row["id"] == plan_id), None)
-    if row is None:
-        followed = [e for e in (tariff.import_entity, tariff.export_entity) if e]
-        row = await _plan_row(
-            basis, tariff, {"id": plan_id, "name": tariff.plan.name}, followed
-        )
     # By id too, so another tool can match the plan it was given (BatteryLedger).
-    named = {"id": plan_id, "plan": tariff.plan.name}
-    current = next((row for row in plans if row.get("current")), None)
+    named = {"id": plan_id, "plan": name, "current": row is current}
     if (
         "without_installation" not in row
         or current is None

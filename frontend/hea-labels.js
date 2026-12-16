@@ -190,6 +190,10 @@ export const DEFAULTS = Object.freeze({
     "Your installation saved you {saved}: on {plan}, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
   plans_installation_cost_more:
     "Your installation cost you {saved} more: on {plan}, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
+  plans_installation_saved_current:
+    "Your installation saved you {saved}: at your current plan's prices, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
+  plans_installation_cost_more_current:
+    "Your installation cost you {saved} more: at your current plan's prices, buying everything from the grid, you'd have paid {without}, and you paid {paid}.",
   plans_installation_hint:
     "To see what your installation saved you, tick The plan I'd be on without my installation in that plan's settings.",
   plans_demand: "Demand charges",
@@ -341,6 +345,10 @@ export const DEFAULTS = Object.freeze({
   payback_typed: "Saved up to {day}, from your records",
   payback_rebates: "Rebates paid",
   payback_against: "What it saved is measured against {plan}.",
+  payback_against_current:
+    "What it saved is measured against your current plan, buying everything " +
+    "from the grid. If you would be on another plan without your installation, " +
+    "mark it in that plan's settings.",
   payback_paid_back: "It paid for itself on {day}.",
   payback_projected: "At the last 12 months' saving, it pays for itself around {day}.",
   payback_estimate:

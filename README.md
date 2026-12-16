@@ -586,10 +586,12 @@ response_variable: plans
 ```
 
 `plans.plans` then lists each plan with its `total`, `energy`, `export_credit`,
-`daily_charges` and its `breakdown`, line by line. Where a plan is ticked as the
-one you'd be on without your installation, `plans.installation` gives that
-plan's `id` and name, `without_installation`, what you `paid` and what was `saved`: call
-it daily from your installation's date to keep a running total.
+`daily_charges` and its `breakdown`, line by line. Where you have generation or
+a battery, `plans.installation` gives what it saved: the `id` and name of the
+plan it is measured against, `without_installation`, what you `paid` and what
+was `saved`. That plan is the one ticked as the one you'd be on without your
+installation, or your current plan where none is ticked, and `current` says
+which. Call it daily from your installation's date to keep a running total.
 
 **An hour no home could use.** A sensor that briefly reads zero, or a template
 that misfires, can leave an hour in Home Assistant's statistics recording
@@ -698,8 +700,12 @@ the installation as it grows:
   one of these.
 
 What it saved since is worked out from your statistics, month by month, against
-the plan you would be on without your installation, so mark that plan in its
-settings first (see [Comparing tariff plans](#comparing-tariff-plans)). The
+your current plan buying everything from the grid. If you would be on a
+different plan without your generation or battery, you can tick it as **The
+plan I'd be on without my installation** in its settings, and the saving is
+measured against that one instead (see
+[Comparing tariff plans](#comparing-tariff-plans)). Leaving it unticked keeps
+the measure on the prices you actually pay, with nothing to keep up to date. The
 **Payback** card on the dashboard's summary shows spent, recovered and what is
 left, and after a year, the day it is projected to pay for itself.
 

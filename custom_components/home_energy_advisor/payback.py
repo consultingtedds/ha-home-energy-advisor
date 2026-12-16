@@ -33,6 +33,7 @@ from .const import (
     CONF_COST_KIND,
     CONF_COST_YEARS,
     CONF_CURRENCY,
+    CONF_PLAN_FOLLOWS,
     CONF_PLAN_WITHOUT_INSTALLATION,
     COST_KIND_COST,
     COST_KIND_GRANT,
@@ -41,6 +42,7 @@ from .const import (
     DEFAULT_CURRENCY,
     DOMAIN,
     SUBENTRY_TYPE_INSTALLATION_COST,
+    SUBENTRY_TYPE_PLAN,
 )
 from .engine.payback import (
     Installation,
@@ -121,7 +123,7 @@ async def async_payback(
 ) -> dict[str, Any]:
     """Where the installation stands today, as the card lays it out."""
     installation = installation_of(entry)
-    plan = _plan_without_installation(entry)
+    plan, current = _measured_against(entry)
     months = [
         await _month(hass, entry, first, last, plan=plan is not None)
         for first, last in saving_windows(installation, today)
@@ -131,6 +133,7 @@ async def async_payback(
         "currency": entry.data.get(CONF_CURRENCY, DEFAULT_CURRENCY),
         "start": _iso(installation.start),
         "plan": plan,
+        "plan_current": current,
         **_figures(result),
         "typed_day": _iso(
             installation.recovered.day if installation.recovered else None
@@ -147,10 +150,14 @@ async def async_payback(
     }
 
 
-def _plan_without_installation(entry: ConfigEntry) -> str | None:
-    """The name of the plan marked as the one without the installation."""
+def _measured_against(entry: ConfigEntry) -> tuple[str | None, bool]:
+    """The plan the saving is measured by, and whether it is the current plan.
+
+    The plan marked as the one without the installation, where one is, or else
+    the current plan, as the comparison chooses (HEA-341).
+    """
     plans = plans_of(entry)
-    return next(
+    marked = next(
         (
             plans[subentry_id].plan.name
             for subentry_id, subentry in entry.subentries.items()
@@ -159,6 +166,18 @@ def _plan_without_installation(entry: ConfigEntry) -> str | None:
         ),
         None,
     )
+    if marked is not None:
+        return marked, False
+    current = next(
+        (
+            subentry.title
+            for subentry in entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_TYPE_PLAN
+            and subentry.data.get(CONF_PLAN_FOLLOWS)
+        ),
+        None,
+    )
+    return current, current is not None
 
 
 async def _month(

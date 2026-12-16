@@ -207,11 +207,11 @@ The chart draws spent and recovered as two lines, each stepping on the day
 something changed it. A battery bought after the panels have paid for
 themselves shows as a step that starts the climb again.
 
-What it saved is the plan comparison's: the plan you would be on without your
-installation, buying everything from the grid, less what your current plan
-cost. Without a plan marked as that one, nothing is counted, and the card asks
-for it. A month with no statistics is named rather than counted as saving
-nothing.
+What it saved is the plan comparison's: your current plan buying everything
+from the grid, less what it cost, or, where you have ticked a plan as the one
+you would be on without your installation, that plan buying everything from the
+grid. The card says which. A month with no statistics is named rather than
+counted as saving nothing.
 
 The page's period does not change this card. It appears on the generated
 dashboard's summary, after what your installation earned, once you have entered
@@ -243,10 +243,11 @@ across a change of plan too. For each plan:
   you on it. A demand charge is counted here too, so the saving leaves out what
   the installation saved by lowering your peak, and a note says so.
 
-With a plan ticked as **The plan I'd be on without my installation**, a line
-above the table says what your installation saved you over the period: that
-plan buying everything from the grid, less what you paid. Without one ticked, a
-note says where to tick it.
+Where you have generation or a battery, a line above the table says what your
+installation saved you over the period: your current plan buying everything
+from the grid, less what you paid. Ticking another plan as **The plan I'd be on
+without my installation** measures it against that plan instead, and the line
+names it.
 
 The plans you've been on carry a badge, such as "Your plan since 20 Nov" or
 "Your plan until 19 Nov". A plan ticked **Archived** in its settings is left out

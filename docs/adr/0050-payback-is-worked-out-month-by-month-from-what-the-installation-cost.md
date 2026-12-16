@@ -95,3 +95,22 @@ comparison's is.**
   and the card asks for it.
 - No entry is read by the accounting, so adding or correcting one reloads
   nothing.
+
+## Amendment, 2026-12-16: the current plan measures it unless another is marked
+
+From HEA-341. Marking a plan as the one without the installation asked every
+household with generation or a battery to keep a plan they are not on up to
+date. Few would, and a plan typed once and left reads further from any real
+price each year, until its saving means nothing.
+
+The saving is now measured against the current plan, buying everything from
+the grid, where no plan is marked. The current plan follows the prices the
+household actually pays, so the measure stays current with no upkeep. It leaves
+out what choosing a plan that suits the installation saved, which is why
+marking another plan is still offered. A marked plan, archived or not, still
+measures it.
+
+This applies to the plan comparison's installation saving (HEA-306) and to
+payback alike, so the two never disagree. Each says which plan it measured
+against, and whether it was the current one. Payback now asks for a plan only
+where the home has no current plan at all.

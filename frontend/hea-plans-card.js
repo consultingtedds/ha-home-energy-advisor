@@ -445,8 +445,9 @@ class HeaPlansCard extends HeaCard {
 
   /**
    * What the installation saved over the period, said once above the table:
-   * the plan ticked as the one the household would be on without it, bought
-   * everything from the grid, less what was paid (HEA-306). The same on a
+   * the plan ticked as the one the household would be on without it, or else
+   * the current plan, bought everything from the grid, less what was paid
+   * (HEA-306, HEA-341). The same on a
    * phone. Nothing until it can be worked out.
    */
   _installation(locale) {
@@ -457,7 +458,8 @@ class HeaPlansCard extends HeaCard {
     const saved = (cents(figures.without_installation) - cents(figures.paid)) / 100;
     const tone = savingTone(saved, locale);
     const key = tone === "loss" ? "plans_installation_cost_more" : "plans_installation_saved";
-    const wording = fill(this._labels[key], {
+    // Against the current plan where none is ticked, said as what it is (HEA-341).
+    const wording = fill(this._labels[figures.current ? `${key}_current` : key], {
       saved: formatMoney(Math.abs(saved), locale),
       plan: escape(figures.plan),
       without: formatMoney(figures.without_installation, locale),

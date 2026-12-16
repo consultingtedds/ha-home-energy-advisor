@@ -1460,6 +1460,30 @@ describe("what the installation saved (HEA-306)", () => {
     expect(text(card)).not.toContain(LABELS.plans_installation_hint);
   });
 
+  it("says when it is measured against the current plan (HEA-341)", async () => {
+    // Given - no plan ticked, so the current plan measures it
+    onScreen(false);
+    const current = {
+      ...INSTALLED,
+      installation: {
+        plan: "Your current plan",
+        current: true,
+        without_installation: 58.1,
+        paid: 40.82,
+        saved: 17.28,
+      },
+    };
+
+    // When
+    const card = mountCard(TAG, aHome(current));
+    await settled(expect, card);
+
+    // Then
+    expect(line(card)).toBe(
+      "Your installation saved you €17.28: at your current plan's prices, buying everything from the grid, you'd have paid €58.10, and you paid €40.82.",
+    );
+  });
+
   it("saves the difference of the figures it shows, so the sum checks", async () => {
     // Given - figures whose own rounding would put the saving a cent out
     onScreen(false);

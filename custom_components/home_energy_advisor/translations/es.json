@@ -434,7 +434,7 @@
             "import_price_multiply": "Para un precio mayorista: por cuánto se multiplican el precio y lo sumado, como 1,21 para un IVA del 21 %.",
             "prices": "Cada precio que cobra la tarifa, con el nombre que le da la oferta, por kWh en tu moneda: 0,1399, no 13,99 céntimos. Un precio puede pagar su propio precio de exportación en las horas en que se aplica, si la tarifa paga más entonces, y un cupo de exportación si lo paga solo por los primeros kWh exportados cada día en esas horas; más allá del cupo, la exportación cobra el precio de exportación de la tarifa. Deja la lista vacía para una tarifa que importa a precio de mercado.",
             "archived": "Deja esta tarifa fuera de la comparación, para que la tabla muestre solo las ofertas que estás valorando. Sigue calculando los días en que la tuviste.",
-            "plan_without_installation": "Marca la tarifa que elegirías si no tuvieras generación ni batería. Lo que te ahorró tu instalación se mide frente a ella: comprarlo todo de la red con esta tarifa, menos lo que pagaste. Solo se puede marcar una tarifa: al marcarla aquí se desmarca en cualquier otra."
+            "plan_without_installation": "Opcional. Marca la tarifa que elegirías si no tuvieras generación ni batería. Lo que te ahorró tu instalación se mide frente a ella: comprarlo todo de la red con esta tarifa, menos lo que pagaste. Si no marcas ninguna, se mide frente a tu tarifa actual, que sigue los precios que de verdad pagas. Solo se puede marcar una tarifa: al marcarla aquí se desmarca en cualquier otra."
           }
         },
         "reconfigure": {
@@ -476,7 +476,7 @@
             "import_price_multiply": "Para un precio mayorista: por cuánto se multiplican el precio y lo sumado, como 1,21 para un IVA del 21 %.",
             "prices": "Cada precio que cobra la tarifa, con el nombre que le da la oferta, por kWh en tu moneda: 0,1399, no 13,99 céntimos. Un precio puede pagar su propio precio de exportación en las horas en que se aplica, si la tarifa paga más entonces, y un cupo de exportación si lo paga solo por los primeros kWh exportados cada día en esas horas; más allá del cupo, la exportación cobra el precio de exportación de la tarifa. Deja la lista vacía para una tarifa que importa a precio de mercado.",
             "archived": "Deja esta tarifa fuera de la comparación, para que la tabla muestre solo las ofertas que estás valorando. Sigue calculando los días en que la tuviste.",
-            "plan_without_installation": "Marca la tarifa que elegirías si no tuvieras generación ni batería. Lo que te ahorró tu instalación se mide frente a ella: comprarlo todo de la red con esta tarifa, menos lo que pagaste. Solo se puede marcar una tarifa: al marcarla aquí se desmarca en cualquier otra."
+            "plan_without_installation": "Opcional. Marca la tarifa que elegirías si no tuvieras generación ni batería. Lo que te ahorró tu instalación se mide frente a ella: comprarlo todo de la red con esta tarifa, menos lo que pagaste. Si no marcas ninguna, se mide frente a tu tarifa actual, que sigue los precios que de verdad pagas. Solo se puede marcar una tarifa: al marcarla aquí se desmarca en cualquier otra."
           }
         },
         "band": {
@@ -1334,6 +1334,8 @@
     "card_plans_daily_missing": "Sin indicar todavía",
     "card_plans_installation_saved": "Tu instalación te ahorró {saved}: con {plan}, comprándolo todo de la red, habrías pagado {without}, y pagaste {paid}.",
     "card_plans_installation_cost_more": "Tu instalación te costó {saved} más: con {plan}, comprándolo todo de la red, habrías pagado {without}, y pagaste {paid}.",
+    "card_plans_installation_saved_current": "Tu instalación te ahorró {saved}: a los precios de tu tarifa actual, comprándolo todo de la red, habrías pagado {without}, y pagaste {paid}.",
+    "card_plans_installation_cost_more_current": "Tu instalación te costó {saved} más: a los precios de tu tarifa actual, comprándolo todo de la red, habrías pagado {without}, y pagaste {paid}.",
     "card_plans_installation_hint": "Para ver lo que te ahorró tu instalación, marca La tarifa que tendría sin mi instalación en los ajustes de esa tarifa.",
     "card_plans_demand": "Cargos por demanda",
     "card_plans_demand_missing": "Sin lectura",
@@ -1436,6 +1438,7 @@
     "card_payback_typed": "Ahorrado hasta el {day}, según tus registros",
     "card_payback_rebates": "Bonificaciones cobradas",
     "card_payback_against": "Lo ahorrado se mide frente a {plan}.",
+    "card_payback_against_current": "Lo ahorrado se mide frente a tu tarifa actual, comprándolo todo de la red. Si sin tu instalación tuvieras otra tarifa, márcala en los ajustes de esa tarifa.",
     "card_payback_paid_back": "Se amortizó el {day}.",
     "card_payback_projected": "Al ahorro de los últimos 12 meses, se amortiza hacia el {day}.",
     "card_payback_estimate": "Una estimación a partir de tus propias cifras, contando las bonificaciones por cobrar en sus días. No sabe nada de cambios de precio, desgaste ni reparaciones futuras.",

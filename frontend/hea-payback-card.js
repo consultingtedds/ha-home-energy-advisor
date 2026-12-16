@@ -3,7 +3,8 @@
  *
  * The integration works it out from what the household entered, a cost, a
  * grant or a rebate at a time, and from what the installation saved each month
- * against the plan marked as the one it would be on without it. This card
+ * against the current plan, or the plan marked as the one it would be on
+ * without it (HEA-341). This card
  * shows spent, recovered and what is left, what recovered is made of, where
  * the installation stands on paying for itself, and a chart of the two totals
  * over its life, so a battery bought later shows as a step that starts the
@@ -169,9 +170,11 @@ class HeaPaybackCard extends HeaChartCard {
         : []),
       ...(payback.rebates_paid ? [["rebates_paid", labels.payback_rebates, payback.rebates_paid]] : []),
     ];
-    const against = payback.plan
-      ? `<div class="hint">${escapeText(fill(labels.payback_against, { plan: payback.plan }))}</div>`
-      : "";
+    // The current plan where none is marked, said as what it is (HEA-341).
+    const measure = payback.plan_current
+      ? labels.payback_against_current
+      : fill(labels.payback_against, { plan: payback.plan });
+    const against = payback.plan ? `<div class="hint">${escapeText(measure)}</div>` : "";
     return `
       <div class="figures">
         ${this._line("line", "spent", labels.payback_spent, payback.spent, money)}

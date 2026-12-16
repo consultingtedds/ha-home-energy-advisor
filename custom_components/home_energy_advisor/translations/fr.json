@@ -434,7 +434,7 @@
             "import_price_multiply": "Pour un prix de gros : par quoi le prix et le montant ajouté sont multipliés, comme 1,21 pour 21 % de TVA.",
             "prices": "Chaque prix facturé par l'offre, nommé comme l'offre le nomme, par kWh dans votre devise : 0,4371 et non 43,71 centimes. Un prix peut payer son propre prix d'export aux heures où il s'applique, si l'offre paie davantage alors, et un quota d'export si elle ne paie ce prix que sur les premiers kWh exportés chaque jour à ces heures ; au-delà, l'export rapporte le prix d'export de l'offre. Laissez la liste vide pour une offre qui importe à un prix du marché.",
             "archived": "Retirer cette offre de la comparaison, pour limiter le tableau aux offres que vous étudiez. Elle chiffre toujours les jours où vous l'aviez.",
-            "plan_without_installation": "Cochez l'offre que vous choisiriez sans production ni batterie. Ce que votre installation vous a fait économiser est mesuré par rapport à elle : tout acheter au réseau avec cette offre, moins ce que vous avez payé. Une seule offre peut être cochée : la cocher ici la décoche sur toute autre."
+            "plan_without_installation": "Facultatif. Cochez l'offre que vous choisiriez sans production ni batterie. Ce que votre installation vous a fait économiser est mesuré par rapport à elle : tout acheter au réseau avec cette offre, moins ce que vous avez payé. Si aucune n'est cochée, elle est mesurée par rapport à votre offre actuelle, qui suit les prix que vous payez réellement. Une seule offre peut être cochée : la cocher ici la décoche sur toute autre."
           }
         },
         "reconfigure": {
@@ -476,7 +476,7 @@
             "import_price_multiply": "Pour un prix de gros : par quoi le prix et le montant ajouté sont multipliés, comme 1,21 pour 21 % de TVA.",
             "prices": "Chaque prix facturé par l'offre, nommé comme l'offre le nomme, par kWh dans votre devise : 0,4371 et non 43,71 centimes. Un prix peut payer son propre prix d'export aux heures où il s'applique, si l'offre paie davantage alors, et un quota d'export si elle ne paie ce prix que sur les premiers kWh exportés chaque jour à ces heures ; au-delà, l'export rapporte le prix d'export de l'offre. Laissez la liste vide pour une offre qui importe à un prix du marché.",
             "archived": "Retirer cette offre de la comparaison, pour limiter le tableau aux offres que vous étudiez. Elle chiffre toujours les jours où vous l'aviez.",
-            "plan_without_installation": "Cochez l'offre que vous choisiriez sans production ni batterie. Ce que votre installation vous a fait économiser est mesuré par rapport à elle : tout acheter au réseau avec cette offre, moins ce que vous avez payé. Une seule offre peut être cochée : la cocher ici la décoche sur toute autre."
+            "plan_without_installation": "Facultatif. Cochez l'offre que vous choisiriez sans production ni batterie. Ce que votre installation vous a fait économiser est mesuré par rapport à elle : tout acheter au réseau avec cette offre, moins ce que vous avez payé. Si aucune n'est cochée, elle est mesurée par rapport à votre offre actuelle, qui suit les prix que vous payez réellement. Une seule offre peut être cochée : la cocher ici la décoche sur toute autre."
           }
         },
         "band": {
@@ -1334,6 +1334,8 @@
     "card_plans_daily_missing": "Pas encore indiqué",
     "card_plans_installation_saved": "Votre installation vous a fait économiser {saved} : avec {plan}, en achetant tout au réseau, vous auriez payé {without}, et vous avez payé {paid}.",
     "card_plans_installation_cost_more": "Votre installation vous a coûté {saved} de plus : avec {plan}, en achetant tout au réseau, vous auriez payé {without}, et vous avez payé {paid}.",
+    "card_plans_installation_saved_current": "Votre installation vous a fait économiser {saved} : aux prix de votre offre actuelle, en achetant tout au réseau, vous auriez payé {without}, et vous avez payé {paid}.",
+    "card_plans_installation_cost_more_current": "Votre installation vous a coûté {saved} de plus : aux prix de votre offre actuelle, en achetant tout au réseau, vous auriez payé {without}, et vous avez payé {paid}.",
     "card_plans_installation_hint": "Pour voir ce que votre installation vous a fait économiser, cochez L'offre que j'aurais sans mon installation dans les réglages de cette offre.",
     "card_plans_demand": "Frais de puissance",
     "card_plans_demand_missing": "Aucun relevé",
@@ -1436,6 +1438,7 @@
     "card_payback_typed": "Économisé jusqu'au {day}, d'après vos relevés",
     "card_payback_rebates": "Réductions versées",
     "card_payback_against": "L'économie est mesurée par rapport à {plan}.",
+    "card_payback_against_current": "L'économie est mesurée par rapport à votre offre actuelle, en achetant tout au réseau. Si, sans votre installation, vous étiez sur une autre offre, cochez-la dans ses réglages.",
     "card_payback_paid_back": "Elle s'est amortie le {day}.",
     "card_payback_projected": "Au rythme d'économie des 12 derniers mois, elle s'amortit vers le {day}.",
     "card_payback_estimate": "Une estimation à partir de vos propres chiffres, qui compte les réductions à venir à leur date. Elle ignore les changements de prix, l'usure et les réparations à venir.",

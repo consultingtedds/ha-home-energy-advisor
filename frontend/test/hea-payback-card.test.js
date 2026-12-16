@@ -134,6 +134,16 @@ describe("the figures", () => {
     expect(text(card)).toContain(fill(LABELS.payback_against, { plan: "Flat offer" }));
   });
 
+  it("says when the saving is measured against the current plan (HEA-341)", async () => {
+    // Given / When - no plan marked, so the current plan measures it
+    const card = mount(aHome({ ...PROJECTED, plan: "Your current plan", plan_current: true }));
+    await ready(card);
+
+    // Then - said as what it is, with how to choose another
+    expect(text(card)).toContain(LABELS.payback_against_current);
+    expect(text(card)).not.toContain(fill(LABELS.payback_against, { plan: "Your current plan" }));
+  });
+
   it("says by how much an installation paid for itself has gone beyond", async () => {
     // Given - recovered more than it cost
     const card = mount(
