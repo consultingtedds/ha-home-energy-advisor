@@ -335,9 +335,23 @@ The cards say **Paid**, **Would have paid** and **Saved** for the three money
 figures. The sensors keep the longer names because an entity name has to stand
 alone in a template where a column heading does not (ADR-0018).
 
-The three `total_increasing` figures also have daily and monthly variants. The
-remainder pseudo-device, **Untracked Energy Devices**, carries the same set and
-is what makes the shares add up to your whole bill.
+The remainder pseudo-device, **Untracked Energy Devices**, carries the same set
+and is what makes the shares add up to your whole bill. The whole home carries
+it too, as running totals.
+
+Every one of these figures is recorded in Home Assistant's long-term
+statistics, so any card that reads statistics can show a period of it without
+these cards. For today's cost on a dashboard of your own, use Home Assistant's
+**Statistic** card on `Whole Home Actual Cost` with the statistic type
+**Change** and the period **Today**. The same works for any device or figure,
+and for this week, this month or this year.
+
+Period totals as sensors of their own are available too, for automations and
+templates: turn on **Cycle totals** in the integration's options. They are off
+unless you turn them on, cover `Energy Used`, `Actual Cost` and `Cost at Grid
+Price` for each device and for Untracked, and add three helpers per device for
+each cycle. The whole home has none, because its figure for any period is the
+sum of the others and is already in the statistics.
 
 Three more sensors name no device: `Unreconciled Energy`, and the whole-home
 `Lowest Possible Cost` and `Highest Possible Cost`.
