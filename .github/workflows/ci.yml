@@ -103,6 +103,10 @@ jobs:
           # running against a build no release ever had.
           frontend=$(python -c "import json, pathlib; from homeassistant.components import frontend; print(json.loads((pathlib.Path(frontend.__file__).parent / 'manifest.json').read_text())['requirements'][0])")
           pip install "$frontend"
+          # habluetooth likewise: phacc patches its internals for every test, so
+          # each entry needs the version its own Home Assistant declares (HEA-342).
+          habluetooth=$(python -c "import json, pathlib; from homeassistant import components; print(next(r for r in json.loads((pathlib.Path(components.__file__).parent / 'bluetooth' / 'manifest.json').read_text())['requirements'] if r.startswith('habluetooth==')))")
+          pip install "$habluetooth"
       - name: Test
         run: pytest --cov --cov-fail-under=90
 

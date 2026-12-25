@@ -1,7 +1,7 @@
 """Drift guards for tool versions that are pinned in more than one file.
 
-Two pins are recorded twice, and nothing in the toolchain relates the copies,
-so they drift silently:
+These versions are recorded in more than one place, and nothing in the
+toolchain relates the copies, so they drift silently:
 
 * ``pytest-homeassistant-custom-component`` is pinned in
   ``requirements_test.txt`` and again in the CI test matrix - and the test job
@@ -16,6 +16,10 @@ so they drift silently:
   does not install it, so nothing resolves the two: a phacc bump moves what Home
   Assistant asks for while the requirements file stays put, and the card tests
   then run against a frontend that release never shipped with.
+* ``habluetooth`` has the same shape as the frontend: the pinned Home
+  Assistant's Bluetooth manifest declares it, and nothing installs that version
+  for us. phacc patches its internals for every test, so a release Home
+  Assistant never shipped with errors the whole suite at setup (HEA-342).
 * The **minimum Home Assistant version** is stated in ``README.md``, where a
   household reads it, and again in ``hacs.json``, where HACS enforces it. A
   README naming an older release sends somebody to an install HACS will refuse.
@@ -41,12 +45,14 @@ from pathlib import Path
 from typing import Any, Final
 
 import yaml
+from homeassistant import components
 from homeassistant.components import frontend
 
 REPO_ROOT: Final = Path(__file__).parent.parent
 PHACC: Final = "pytest-homeassistant-custom-component"
 RUFF_PRE_COMMIT_REPO: Final = "https://github.com/astral-sh/ruff-pre-commit"
 FRONTEND: Final = "home-assistant-frontend"
+HABLUETOOTH: Final = "habluetooth"
 
 
 def requirement_pin(requirements: str, package: str) -> str | None:
@@ -300,6 +306,24 @@ def test_the_installed_frontend_is_the_one_this_home_assistant_asks_for() -> Non
     # Assistant over the top (ADR-0023), and a pin comparison there fails on a
     # mismatch that is not real while missing the one that is. This holds in
     # every job, and it is the obligation the card tests actually depend on.
+    assert declared is not None
+    assert installed == declared
+
+
+def test_the_installed_habluetooth_is_the_one_this_home_assistant_asks_for() -> None:
+    # Given - the habluetooth actually importable here, and the one the
+    # installed Home Assistant's Bluetooth integration declares for itself
+    installed = metadata.version(HABLUETOOTH)
+    bluetooth = Path(components.__file__).parent / "bluetooth"
+    manifest = (bluetooth / "manifest.json").read_text(encoding="utf-8")
+    declared = manifest_requirement(manifest, HABLUETOOTH)
+
+    # Then - phacc patches habluetooth internals for every test, so a release
+    # Home Assistant never shipped with can error the whole suite at setup.
+    # pip does not apply Home Assistant's own constraints, and the only other
+    # requirement on it is an open lower bound, so without a pin the newest
+    # release is what gets installed (HEA-342). Asserted on what is installed,
+    # for the same reason as the frontend check above.
     assert declared is not None
     assert installed == declared
 
