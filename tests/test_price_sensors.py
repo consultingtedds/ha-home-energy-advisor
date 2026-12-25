@@ -472,6 +472,42 @@ async def test_a_holiday_tomorrow_is_priced_as_the_plan_prices_holidays(
     assert _prices_on(hass, entry, "import_price", "raw_tomorrow") == {0.098}
 
 
+async def test_a_holiday_is_priced_as_one_once_a_calendar_late_at_start_up_loads(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - today is a public holiday, but at start-up the plan's calendar is
+    # not loaded yet, so the day is priced as the Thursday it is (HEA-343)
+    entry = _house(("three", None), plans={"three": _THREE_PERIODS})
+    await _set_up(hass, freezer, entry)
+    assert float(_price(hass, entry, "import_price")) == pytest.approx(0.245)
+
+    # When - the calendar loads, a few seconds later
+    _calendar(hass, [date(2026, 11, 19)])
+    hass.states.async_set("calendar.public_holidays", "on")
+    await hass.async_block_till_done()
+
+    # Then - the holiday price at once, for now and the rest of the day
+    assert float(_price(hass, entry, "import_price")) == pytest.approx(0.098)
+    assert _prices_on(hass, entry, "import_price", "raw_today") == {0.098}
+
+
+async def test_a_calendar_that_could_not_answer_is_asked_again_at_the_hour(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # Given - tomorrow is a public holiday, asked about at start-up while the
+    # calendar could not answer; it answers later without its state changing
+    entry = _house(("three", None), plans={"three": _THREE_PERIODS})
+    await _set_up(hass, freezer, entry)
+    assert 0.245 in _prices_on(hass, entry, "import_price", "raw_tomorrow")
+    _calendar(hass, [date(2026, 11, 20)])
+
+    # When - the next hour
+    await _at(hass, freezer, datetime(2026, 11, 19, 11, tzinfo=MADRID))
+
+    # Then - tomorrow is all at the holiday price
+    assert _prices_on(hass, entry, "import_price", "raw_tomorrow") == {0.098}
+
+
 async def test_a_day_with_a_clock_change_lists_each_of_its_hours(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

@@ -154,14 +154,17 @@ class CurrentPlanPrice(SensorEntity):
         self._holidays: dict[tuple[str, date], frozenset[date]] = {}
         self._market: str | None = None
         self._unfollow_market: Callable[[], None] | None = None
+        self._calendars: set[str] = set()
+        self._unfollow_calendars: Callable[[], None] | None = None
 
     async def async_added_to_hass(self) -> None:
-        """Follow the clock at every hour, and the entry as it is edited."""
+        """Follow the clock hourly, the entry as edited, and the plans' calendars."""
         self.async_on_remove(
             async_track_time_change(self.hass, self._at_the_hour, minute=0, second=0)
         )
         self.async_on_remove(self._entry.add_update_listener(self._entry_changed))
         self.async_on_remove(self._stop_following_the_market)
+        self.async_on_remove(self._stop_following_the_calendars)
         await self._refresh()
 
     async def _at_the_hour(self, _now: datetime) -> None:
@@ -176,6 +179,7 @@ class CurrentPlanPrice(SensorEntity):
         self._holidays = {
             key: found for key, found in self._holidays.items() if key[1] >= today
         }
+        self._follow_calendars(today)
         self._attr_extra_state_attributes = {
             name: listed
             for name, day in ((_TODAY, today), (_TOMORROW, today + timedelta(days=1)))
@@ -279,16 +283,50 @@ class CurrentPlanPrice(SensorEntity):
         return listed
 
     async def _holidays_on(self, tariff: TariffPlan, day: date) -> frozenset[date]:
-        """A day's holidays in the plan's calendar, asked once a day."""
+        """A day's holidays in the plan's calendar, asked once a day.
+
+        A calendar that cannot answer yet, as while it loads after a restart,
+        has its day priced as the weekday it is meanwhile, and nothing is kept:
+        it is asked again when its state changes or at the next hour (HEA-343).
+        """
         if not tariff.holidays:
             return frozenset()
         key = (tariff.holidays, day)
-        if key not in self._holidays:
-            start = dt_util.start_of_local_day(day)
-            self._holidays[key] = await async_holidays(
-                self.hass, tariff.holidays, start, start + timedelta(days=1)
+        if key in self._holidays:
+            return self._holidays[key]
+        start = dt_util.start_of_local_day(day)
+        found = await async_holidays(
+            self.hass, tariff.holidays, start, start + timedelta(days=1)
+        )
+        if found is None:
+            return frozenset()
+        self._holidays[key] = found
+        return found
+
+    def _follow_calendars(self, today: date) -> None:
+        """Refresh when the calendar of today's or tomorrow's plan changes."""
+        calendars = {
+            tariff.holidays
+            for day in (today, today + timedelta(days=1))
+            if (tariff := plan_on(self._entry, day)) is not None and tariff.holidays
+        }
+        if calendars == self._calendars:
+            return
+        self._stop_following_the_calendars()
+        self._calendars = calendars
+        if calendars:
+            self._unfollow_calendars = async_track_state_change_event(
+                self.hass, sorted(calendars), self._calendar_changed
             )
-        return self._holidays[key]
+
+    @callback
+    def _stop_following_the_calendars(self) -> None:
+        if self._unfollow_calendars is not None:
+            self._unfollow_calendars()
+            self._unfollow_calendars = None
+
+    async def _calendar_changed(self, _event: Event[EventStateChangedData]) -> None:
+        await self._refresh()
 
 
 class _DailyAccrual(RestoreSensor):

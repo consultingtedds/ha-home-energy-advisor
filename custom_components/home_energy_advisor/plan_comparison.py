@@ -399,11 +399,7 @@ async def _history_of(
         if tariff is None or not follows_the_clock(tariff.plan):
             stands.append(_Stand(start, None, frozenset()))
             continue
-        holidays = (
-            await async_holidays(basis.hass, tariff.holidays, basis.start, basis.end)
-            if tariff.holidays
-            else frozenset()
-        )
+        holidays = await _holidays_of(basis, tariff)
         stands.append(_Stand(start, tariff, holidays))
         entities |= {e for e in (tariff.import_entity, tariff.export_entity) if e}
     if not stands:
@@ -1089,11 +1085,7 @@ async def _plan_row(
     """
     if quiet := [entity for entity in followed if entity in basis.silent]:
         return {**named, "no_price": True, "no_price_entities": quiet}
-    holidays = (
-        await async_holidays(basis.hass, tariff.holidays, basis.start, basis.end)
-        if tariff.holidays
-        else frozenset()
-    )
+    holidays = await _holidays_of(basis, tariff)
     priced = _at_market_prices(basis.recorded, basis.intervals, tariff, basis.prices)
     try:
         cost = price_plan(tariff.plan, priced, days=basis.days, holidays=holidays)
@@ -2062,14 +2054,26 @@ def _moment(start: float | datetime) -> datetime:
     return datetime.fromtimestamp(start, UTC)
 
 
+async def _holidays_of(basis: _Basis, tariff: TariffPlan) -> frozenset[date]:
+    """The plan's holidays over the period; none where its calendar cannot say.
+
+    A comparison is asked for afresh each time, so nothing unknown is kept.
+    """
+    if not tariff.holidays:
+        return frozenset()
+    found = await async_holidays(basis.hass, tariff.holidays, basis.start, basis.end)
+    return found or frozenset()
+
+
 async def async_holidays(
     hass: HomeAssistant, calendar: str, start: datetime, end: datetime
-) -> frozenset[date]:
+) -> frozenset[date] | None:
     """Every date an all-day event in `calendar` covers within the period.
 
-    Read through the calendar's own action, which answers for past dates. A
-    calendar that is gone or cannot answer leaves the plan with no holidays,
-    so its holidays are priced as the weekdays they fall on, as without one.
+    Read through the calendar's own action, which answers for past dates. None
+    where the calendar is gone or cannot answer yet, as while it loads after a
+    restart: not knowing is not the same as a period with no holidays
+    (HEA-343). The caller prices those days as the weekdays they fall on.
     """
     try:
         response = await hass.services.async_call(
@@ -2084,11 +2088,11 @@ async def async_holidays(
             return_response=True,
         )
     except HomeAssistantError:
-        return frozenset()
+        return None
     answer = (response or {}).get(calendar)
     events = answer.get("events") if isinstance(answer, dict) else None
     if not isinstance(events, list):
-        return frozenset()
+        return None
     return frozenset(
         day
         for event in events
