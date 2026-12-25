@@ -12,7 +12,7 @@ home-assistant-frontend==20260930.5
 # The same, for the pinned Home Assistant's Bluetooth manifest. phacc patches
 # habluetooth internals for every test, and nothing else pins it, so without
 # this the newest release is installed and can error the whole suite (HEA-342).
-habluetooth==7.1.2
+habluetooth==10.0.1
 
-ruff==0.17.6
-mypy==2.4.1
+ruff==0.17.8
+mypy==2.5.0
