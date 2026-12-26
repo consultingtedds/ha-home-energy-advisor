@@ -17,6 +17,10 @@
 #    available" will raise this every time the upstream frontend moves, which is
 #    weekly. It changes when the Home Assistant pin changes, and not otherwise.
 #
+# 1c. `habluetooth` is ignored for the same reason as the frontend: it has to be
+#    the version the pinned Home Assistant's Bluetooth manifest declares, as
+#    phacc patches its internals for every test (HEA-342).
+#
 # 2. There is no `pre-commit` ecosystem entry, even though ruff is pinned in
 #    .pre-commit-config.yaml as well as requirements_test.txt. Groups do not
 #    span ecosystems, so it would produce two PRs for one ruff bump, and
@@ -56,6 +60,8 @@ updates:
       - dependency-name: pytest-homeassistant-custom-component
       # See note 1b above.
       - dependency-name: home-assistant-frontend
+      # See note 1c above.
+      - dependency-name: habluetooth
 
   - package-ecosystem: github-actions
     directory: "/"
