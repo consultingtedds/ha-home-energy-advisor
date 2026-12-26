@@ -32,6 +32,14 @@ only; this file began with the mechanism that writes it.
 below**, because a pending section ends at the next one - so prose after the last
 section is read as part of it and printed to a household.
 
+## Unreleased
+
+**What your installation saved, without ticking a plan.** The payback card and
+the plans card's saving line used to count nothing until a plan was ticked as
+**The plan I'd be on without my installation**. They now measure against your
+current plan buying everything from the grid, and say so. If you ticked a plan,
+nothing changes.
+
 ## 1.11.0
 
 **Your plan's export, as the bill pays it.** If Home Energy Advisor provides

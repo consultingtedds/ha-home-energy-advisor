@@ -1348,36 +1348,40 @@ In Linear each epic is a parent ticket, in the project "Home Energy Advisor -
 after 1.0". A part is built only when a household needs it.
 
 - **Epic 13 - What a plan can price (HEA-323).** HEA-322, a demand or capacity
-  charge from a household's sensor as its own bill line (discussion 67), is
-  built (768003d, unreleased): each plan can name the sensor, "Buying everything
-  from the grid" carries the same charge, and it waits for hlps4 to check it
-  against their invoices on a release. Parked or waiting for a household: HEA-315 (bands by season), HEA-309
-  (price sensors that follow an allowance), HEA-263 (a measured demand charge,
-  after HEA-322), HEA-266 (Energy Manager files) and HEA-289 (Australian plan
-  data).
+  charge from a household's sensor as its own bill line (discussion 67), shipped
+  in 1.9.0: each plan can name the sensor, and "Buying everything from the grid"
+  carries the same charge. hlps4 is checking it against their December invoice.
+  Parked or waiting for a household: HEA-315 (bands by season), HEA-309 (price
+  sensors that follow an allowance), HEA-263 (a measured demand charge, after
+  HEA-322), HEA-266 (Energy Manager files) and HEA-289 (Australian plan data).
 - **Epic 14 - What the installation earns (HEA-324).** HEA-306 (the plan a
-  household would be on without its installation) is built (1e947c3,
-  unreleased): the card says what the installation saved against it, and
-  `compare_plans` returns it. HEA-242 (payback) goes through BatteryLedger,
-  which already works out whole-installation payback from `compare_plans`:
-  rather than a second figure here, the project offers it dated costs, grants
-  and yearly rebates, and reading the plan ticked here (2026-11-26, waiting on
-  its maintainer). HEA-305 (the generation's and battery's shares) is parked.
+  household would be on without its installation) shipped in 1.9.0: the card
+  says what the installation saved against it, and `compare_plans` returns it.
+  HEA-242 (payback) was first meant to go through BatteryLedger; with no word
+  from its maintainer it was built here instead (5d66153, 1.14.0), worked out
+  month by month from what the installation cost (ADR-0050). HEA-340 (a late
+  battery discharge priced as if reported live, discussion 69) shipped with it.
+  HEA-341 (0f3b943, unreleased) measures the saving against the current plan
+  unless another is ticked, so payback works without marking a plan. HEA-305
+  (the generation's and battery's shares) is parked.
 - **Epic 15 - Checking against the bill (HEA-325).** HEA-298 (prices and meters
-  against a bill). HEA-290 (supply-meter readings) and HEA-288 (compare on the
-  CNMC) are parked.
+  against a bill) is done: HEA-334 and HEA-335 (enter a bill and see it checked,
+  ADR-0049) in 1.12.0, HEA-336 (every bill checked, side by side) in 1.13.0.
+  HEA-290 (supply-meter readings) and HEA-288 (compare on the CNMC) are parked.
 - **Epic 16 - Reference home upkeep (HEA-326), local only.** HEA-319 (tidy up
   after moving to HEA's price sensors, and an audit of every generation,
   electricity and pricing sensor) and HEA-123 (the post-winter battery review).
 
 Outside any epic: HEA-295 (edit plans from the card, parked). HEA-272 (clear a
-chosen period's figures, discussion 58) is built (72328c0, unreleased): a
-Configure step that shows what it will remove, and an admin-only `clear_period`
-action. Every figure's history for the period is cleared and money totals drop
-with it; energy totals keep the period, because Home Assistant reads any fall
-in a `total_increasing` counter as a loss or a meter reset.
+chosen period's figures, discussion 58) shipped in 1.9.0: a Configure step that
+shows what it will remove, and an admin-only `clear_period` action. Every
+figure's history for the period is cleared and money totals drop with it;
+energy totals keep the period, because Home Assistant reads any fall in a
+`total_increasing` counter as a loss or a meter reset. HEA-343 (4570a31,
+unreleased) prices a public holiday as one when the holiday calendar loads after
+the price sensors.
 
-1.9.0, when released, carries HEA-322, HEA-306 and HEA-272.
+The next release carries HEA-341 and HEA-343.
 
 Sequencing: 1 → 2 → 3 → 4 → 5 → 6 → 8. Epic 3 had no HA dependencies and could
 start as soon as Epic 1 landed. Epic 7 is cancelled, and Epic 9 closed with
