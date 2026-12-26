@@ -14,5 +14,5 @@ home-assistant-frontend==20260930.5
 # this the newest release is installed and can error the whole suite (HEA-342).
 habluetooth==7.1.2
 
-ruff==0.17.6
-mypy==2.4.1
+ruff==0.17.8
+mypy==2.5.0

@@ -39,6 +39,10 @@
 #
 # Removing the override needs the scanner to bump its own dependency first;
 # until then npm resolves 0.6.0 again and the alert returns.
+#
+# `axios` is overridden for the same reason: scanner 5.1.0 pins 1.21.0 exactly,
+# and the fix for advisory alert 45 (moderate, development scope) is in 1.22.0
+# (HEA-344).
 
 version: 2
 
