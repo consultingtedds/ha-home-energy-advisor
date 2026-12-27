@@ -14,21 +14,29 @@
  * identical-looking buttons instead. Hence the walk, and hence the walk into
  * every shadow root: the period picker's buttons are several roots deep.
  */
-export async function clickIconButton(page, label) {
-  const clicked = await page.evaluate((wanted) => {
-    const search = (root) => {
-      for (const element of root.querySelectorAll("*")) {
-        if (element.tagName.toLowerCase() === "ha-icon-button" && element.label === wanted) {
-          element.click();
-          return true;
+export async function clickIconButton(page, label, { timeoutMs = 20000 } = {}) {
+  // Waited for rather than looked for once: the period picker is drawn after
+  // the cards above it, and a Summary tab carrying payback takes longer to get
+  // there than a fixed pause allowed (HEA-346).
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const clicked = await page.evaluate((wanted) => {
+      const search = (root) => {
+        for (const element of root.querySelectorAll("*")) {
+          if (element.tagName.toLowerCase() === "ha-icon-button" && element.label === wanted) {
+            element.click();
+            return true;
+          }
+          if (element.shadowRoot && search(element.shadowRoot)) return true;
         }
-        if (element.shadowRoot && search(element.shadowRoot)) return true;
-      }
-      return false;
-    };
-    return search(document);
-  }, label);
-  if (!clicked) throw new Error(`No icon button labelled "${label}"`);
+        return false;
+      };
+      return search(document);
+    }, label);
+    if (clicked) break;
+    if (Date.now() > deadline) throw new Error(`No icon button labelled "${label}"`);
+    await page.waitForTimeout(500);
+  }
   await page.waitForTimeout(1500);
 }
 
@@ -65,6 +73,7 @@ const TAB_OF = {
   "hea-distribution-card": "summary",
   "hea-self-sufficiency-card": "summary",
   "hea-installation-card": "summary",
+  "hea-payback-card": "summary",
   "hea-devices-card": "devices",
   "hea-device-costs-card": "devices",
   "hea-sources-card": "devices",
@@ -209,5 +218,18 @@ export async function chartSeriesNames(page, tag) {
  */
 export async function stepBackOneDay(page) {
   await clickIconButton(page, "Previous");
+  await page.waitForTimeout(5000);
+}
+
+/**
+ * Pick one of the period picker's presets, such as "Last 7 days", by its label.
+ *
+ * A day is right for the device cards, and too short for the plan comparison:
+ * plans a day apart differ by cents, which says nothing about which to choose
+ * (HEA-346).
+ */
+export async function choosePreset(page, label) {
+  await clickIconButton(page, "Select time period");
+  await page.locator("ha-list-item", { hasText: label }).first().click();
   await page.waitForTimeout(5000);
 }

@@ -101,6 +101,86 @@ export const TARIFF = {
 };
 
 /**
+ * What the current plan charges a day. The Energy Dashboard holds no daily
+ * charge, so the household gives it on the current plan, and a bill cannot be
+ * checked without it.
+ */
+export const CURRENT_DAILY_CHARGE = 0.42;
+
+/**
+ * Offers the household is weighing against what it pays (HEA-346), so the
+ * comparison has one that would have cost less and one that would have cost
+ * more. Invented, and named for their shape rather than after any supplier:
+ * a picture of a real offer would be an advert, and its prices a household's.
+ *
+ * Each band is `[from, until, price name]` and runs every day.
+ */
+export const PLANS = [
+  {
+    name: "Flat rate",
+    dailyCharge: 0.38,
+    exportPrice: 0.05,
+    prices: [{ name: "Standard", importPrice: 0.235 }],
+    bands: [[0, 24, "Standard"]],
+  },
+  {
+    name: "Time of use",
+    dailyCharge: 0.44,
+    exportPrice: 0.08,
+    prices: [
+      { name: "Night", importPrice: 0.095 },
+      { name: "Day", importPrice: 0.228 },
+      { name: "Peak", importPrice: 0.385 },
+    ],
+    bands: [
+      [0, 7, "Night"],
+      [7, 17, "Day"],
+      [17, 21, "Peak"],
+      [21, 24, "Day"],
+    ],
+  },
+  {
+    name: "Overnight saver",
+    dailyCharge: 0.41,
+    exportPrice: 0.06,
+    prices: [
+      { name: "Overnight", importPrice: 0.072 },
+      { name: "Standard", importPrice: 0.268 },
+    ],
+    bands: [
+      [0, 5, "Overnight"],
+      [5, 24, "Standard"],
+    ],
+  },
+];
+
+/**
+ * What the installation cost, for payback (HEA-242): the panels, a grant
+ * towards them, and a battery added later, which is the step that starts the
+ * climb again on the card's chart.
+ */
+export const INSTALLATION_COSTS = [
+  { kind: "cost", name: "Solar panels", day: "2025-04-14", amount: 6800 },
+  { kind: "grant", name: "Solar grant", day: "2025-06-02", amount: 1200 },
+  { kind: "cost", name: "Battery", day: "2026-02-03", amount: 4900 },
+];
+
+/**
+ * What the installation had saved before the seeded week, which payback cannot
+ * work out because there are no statistics for it. Entered up to the day before
+ * the week starts.
+ */
+export const RECOVERED_BEFORE = { name: "Saved before the records", amount: 1450 };
+
+/**
+ * The bill for the seeded week's whole days. Its energy is what the meters
+ * recorded, 2% higher as a utility's meter often reads, at the plan's own
+ * price, so the energy agrees. Its daily charge is a few cents above the
+ * current plan's, which is the disagreement a bill check exists to find.
+ */
+export const BILL = { meterReadsHigh: 1.02, dailyCharge: 0.45 };
+
+/**
  * How much of what the battery gives back was sunshine it stored earlier, where
  * a device says nothing else. The rest was bought off-peak. Stored sunshine is
  * free in what was paid and gave up its export, as the engine has it, so the

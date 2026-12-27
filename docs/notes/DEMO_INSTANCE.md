@@ -211,6 +211,15 @@ already configured and says so rather than failing.
 which sensor each device reads, how much energy it uses, when it runs, and how
 its energy splits across grid, generation and battery. Change it and rerun.
 
+The plans, the installation costs and the bill are in the same file (HEA-346),
+and `demo/tariffs.mjs` enters them through the integration's own flows after the
+seed. The bill is written from what the seeded week was charged: kept first with
+placeholder figures, read back through the bills card's check, then corrected,
+so its energy agrees and its daily charge is deliberately a few cents out. It
+covers the seed's whole days only, since the seed starts part-way through a day.
+The plans card and the Tariffs tab are photographed over the last seven days,
+because plans a day apart differ by cents.
+
 A device's saving comes mostly from **when** it runs, not from its shares.
 Generation is worth something only while the sun is up, so a midday timer saves
 most of its cost and the same device run at eight in the evening saves nearly

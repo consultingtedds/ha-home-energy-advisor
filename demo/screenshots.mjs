@@ -22,7 +22,15 @@ import { chromium } from "playwright";
 
 import { DEVICES, HOUSE } from "./house.mjs";
 import { BASE_URL, HaSocket, browserTokens, freshAuth } from "./ha-client.mjs";
-import { clickIconButton, showCard, stepBackOneDay, strandedCards } from "./browser.mjs";
+import {
+  choosePreset,
+  clickIconButton,
+  showCard,
+  stepBackOneDay,
+  strandedCards,
+} from "./browser.mjs";
+import { existingEntry } from "./configure.mjs";
+import { addTariffsBillAndCosts } from "./tariffs.mjs";
 
 /** Where the generated dashboard lives, as the strategy names it. */
 const DASHBOARD_PATH = "home-energy-advisor";
@@ -89,6 +97,12 @@ async function main() {
     // already slid out from under them.
     console.log("Seeding:");
     execFileSync(process.execPath, [join(HERE, "seed.mjs")], { stdio: "inherit" });
+
+    // After the seed, because the bill is written from what the seeded week was
+    // charged (HEA-346).
+    console.log("Plans, costs and a bill:");
+    const entry = await existingEntry(auth.access_token);
+    await addTariffsBillAndCosts(auth.access_token, entry.entry_id);
 
     await captureCards(browser, tokens);
   } catch (error) {
@@ -317,7 +331,18 @@ const CARDS = [
   ["hea-distribution-card", "card-distribution"],
   ["hea-self-sufficiency-card", "card-self-sufficiency"],
   ["hea-installation-card", "card-installation"],
+  ["hea-payback-card", "card-payback"],
   ["hea-filter-card", "card-filter"],
+];
+
+/**
+ * The Tariffs tab's cards, photographed over the last seven days rather than
+ * yesterday: plans a day apart differ by cents, which says nothing about which
+ * to choose (HEA-346). The bills card shows every bill whatever the period.
+ */
+const TARIFF_CARDS = [
+  ["hea-plans-card", "card-plans"],
+  ["hea-bills-card", "card-bills"],
 ];
 
 async function captureCards(browser, tokens) {
@@ -382,7 +407,21 @@ async function captureCards(browser, tokens) {
 
   await shot(page, "dashboard");
 
-  for (const [tag, name] of CARDS) {
+  await shootCards(page, CARDS);
+
+  // The Tariffs tab whole, as a household first meets it: the comparison and
+  // the bills together (HEA-346).
+  await showCard(page, DASHBOARD_PATH, "hea-plans-card");
+  await choosePreset(page, "Last 7 days");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(1500);
+  await shot(page, "dashboard-tariffs");
+  await shootCards(page, TARIFF_CARDS);
+}
+
+/** Each card on its own, on the tab it lives on, at the period already picked. */
+async function shootCards(page, cards) {
+  for (const [tag, name] of cards) {
     // On the tab it lives on, which keeps the period stepped to above (HEA-257).
     await showCard(page, DASHBOARD_PATH, tag).catch(() => {});
     const card = page.locator(tag).first();

@@ -171,6 +171,8 @@ is shown on its own as **From battery (grid)**.
 
 ### What your installation earned
 
+![What the installation earned: the generation, the battery and the exports, each with its share of the total](images/card-installation.png)
+
 What your own generation, your battery and your exports earned over the period,
 and their total:
 
@@ -187,6 +189,8 @@ filter does not narrow this card. It appears on the generated dashboard only if
 you have generation or a battery. No options beyond the two every card takes.
 
 ### Payback
+
+![Spent, recovered and still to recover, with a chart of spent and recovered over the installation's life](images/card-payback.png)
 
 What your installation cost, against what it has recovered, over its whole
 life:
@@ -219,6 +223,8 @@ a cost. Costs are entered from the integration, with **Add installation cost**;
 the card only shows them. No options beyond the two every card takes.
 
 ### Compare tariff plans
+
+![Four plans side by side, each with its import cost, daily charges, export income, total, its cost buying everything from the grid, and its difference from the current plan](images/card-plans.png)
 
 What each tariff plan you have entered would have cost over the period, cheapest
 first, as a table, beside **your current plan**. Your current plan is kept for
@@ -280,6 +286,8 @@ its own: your current plan alone has nothing to be compared with. No
 options beyond the two every card takes.
 
 ### Bills checked
+
+![One bill checked: each figure's difference from the bill, the daily charges flagged](images/card-bills.png)
 
 Every bill you have entered, checked against what Home Energy Advisor charged for
 its dates, side by side: a column for each bill, newest first, headed by its

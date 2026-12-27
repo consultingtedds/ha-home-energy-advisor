@@ -28,7 +28,7 @@ const DOMAIN = "home_energy_advisor";
 /** The currency the seeded week is priced in, matching `house.mjs`'s tariff. */
 const CURRENCY = "EUR";
 
-async function api(path, token, { method = "GET", body } = {}) {
+export async function api(path, token, { method = "GET", body } = {}) {
   const response = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: {
@@ -59,7 +59,7 @@ export async function existingEntry(token) {
  * made once, in the device loop that cheerfully added nine devices and created
  * none.
  */
-function created(result, what) {
+export function created(result, what) {
   if (result.type === "create_entry") return result;
   const reason = result.errors
     ? JSON.stringify(result.errors)

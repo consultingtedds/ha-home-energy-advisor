@@ -364,6 +364,8 @@ dashboard prices every one of them against the electricity you actually imported
 and exported, for whatever period you pick - last month, last winter, the last
 year - beside what your own plan cost.
 
+![The plan comparison: four plans with each one's import cost, daily charges, export income and total, what it would cost buying everything from the grid, and how much cheaper or dearer it is than the current plan](https://raw.githubusercontent.com/consultingtedds/ha-home-energy-advisor/main/docs/images/card-plans.png)
+
 **Your current plan** is kept for you. It has no prices of its own: it is priced
 at the prices your costs are already worked out at, each grid meter's price and
 your Energy Dashboard's export price, read from their recorded history. So when
@@ -687,6 +689,8 @@ you correct its figures. Every bill you've saved is also on the dashboard's
 **Tariffs** tab, side by side, so you can see whether a figure stays close bill
 after bill.
 
+![A checked bill: energy, price, total and export agree within meter accuracy, and the daily charges are flagged as further out than that](https://raw.githubusercontent.com/consultingtedds/ha-home-energy-advisor/main/docs/images/card-bills.png)
+
 ### Payback on your installation
 
 To see whether your panels or battery have paid for themselves, and when they
@@ -712,6 +716,8 @@ measured against that one instead (see
 the measure on the prices you actually pay, with nothing to keep up to date. The
 **Payback** card on the dashboard's summary shows spent, recovered and what is
 left, and after a year, the day it is projected to pay for itself.
+
+![The payback card: what was spent and recovered, what is still to recover, and a chart of the two over the installation's life, with the battery added later as a step up in spent](https://raw.githubusercontent.com/consultingtedds/ha-home-energy-advisor/main/docs/images/card-payback.png)
 
 ### Settings you can change later
 
