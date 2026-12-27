@@ -1361,7 +1361,7 @@ after 1.0". A part is built only when a household needs it.
   from its maintainer it was built here instead (5d66153, 1.14.0), worked out
   month by month from what the installation cost (ADR-0050). HEA-340 (a late
   battery discharge priced as if reported live, discussion 69) shipped with it.
-  HEA-341 (0f3b943, unreleased) measures the saving against the current plan
+  HEA-341 (1.15.0) measures the saving against the current plan
   unless another is ticked, so payback works without marking a plan. HEA-305
   (the generation's and battery's shares) is parked.
 - **Epic 15 - Checking against the bill (HEA-325).** HEA-298 (prices and meters
@@ -1377,11 +1377,12 @@ chosen period's figures, discussion 58) shipped in 1.9.0: a Configure step that
 shows what it will remove, and an admin-only `clear_period` action. Every
 figure's history for the period is cleared and money totals drop with it;
 energy totals keep the period, because Home Assistant reads any fall in a
-`total_increasing` counter as a loss or a meter reset. HEA-343 (4570a31,
-unreleased) prices a public holiday as one when the holiday calendar loads after
-the price sensors.
-
-The next release carries HEA-341 and HEA-343.
+`total_increasing` counter as a loss or a meter reset. HEA-343 (1.15.0) prices a
+public holiday as one when the holiday calendar loads after the price sensors.
+HEA-345 added a setup guide a household can give its AI assistant, and HEA-346
+has the demo enter plans, installation costs and a bill, so the README shows the
+plan comparison, the bill check and payback. Both are documentation only, and
+reach HACS users with the next release.
 
 Sequencing: 1 → 2 → 3 → 4 → 5 → 6 → 8. Epic 3 had no HA dependencies and could
 start as soon as Epic 1 landed. Epic 7 is cancelled, and Epic 9 closed with
