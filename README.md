@@ -112,6 +112,10 @@ Lovelace resource, and nothing copied into `www`.
 Go to **Settings** > **Devices & services** > **Add integration** and search for
 **Home Energy Advisor**.
 
+If you use an AI assistant, [Setting up with an AI
+assistant](docs/setting-up-with-an-assistant.md) is written for it: give it that
+page, and it can walk you through each step below, or enter them once you agree.
+
 ### The house
 
 ![The house inputs step of the setup, with the currency, generation and house consumption filled in](https://raw.githubusercontent.com/consultingtedds/ha-home-energy-advisor/main/docs/images/setup-house-inputs.png)
