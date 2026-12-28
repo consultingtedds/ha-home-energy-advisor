@@ -1383,7 +1383,9 @@ energy totals keep the period, because Home Assistant reads any fall in a
 public holiday as one when the holiday calendar loads after the price sensors.
 HEA-345 added a setup guide a household can give its AI assistant, and HEA-346
 has the demo enter plans, installation costs and a bill, so the README shows the
-plan comparison, the bill check and payback. Both are documentation only, and
+plan comparison, the bill check and payback. HEA-347 seeds the demo with a year
+of the house's figures, with seasons, so the payback picture projects a date
+and the bill check reads a whole month. All three are documentation only, and
 reach HACS users with the next release.
 
 Sequencing: 1 → 2 → 3 → 4 → 5 → 6 → 8. Epic 3 had no HA dependencies and could
