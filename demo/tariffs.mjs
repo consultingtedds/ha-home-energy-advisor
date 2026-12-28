@@ -10,8 +10,8 @@
  *
  * Driven through the integration's own subentry flows, as `configure.mjs`
  * drives the devices, so what reaches the cards is what a household's answers
- * produce. Run after the seed: the bill is written from what the seeded week
- * was charged, so it has to exist first.
+ * produce. Run after the seed: the bill is written from what its days were
+ * charged, so they have to exist first.
  *
  * Idempotent: what is already there is left alone, so a rerun of the
  * screenshots does not stack a second set of plans on the first.
@@ -23,16 +23,16 @@ import {
   INSTALLATION_COSTS,
   PLANS,
   RECOVERED_BEFORE,
-  WINDOW_DAYS,
 } from "./house.mjs";
 import { HaSocket } from "./ha-client.mjs";
 import { api, created } from "./configure.mjs";
+import { localDay, seedWindow } from "./seasons.mjs";
 
 const FLOW = "/api/config/config_entries/subentries/flow";
 
 /** Add everything the Tariffs tab and the payback card read. */
 export async function addTariffsBillAndCosts(token, entryId) {
-  const days = await seededDays(token);
+  const days = seededDays();
   const kept = await subentries(token, entryId);
 
   await setCurrentDailyCharge(token, entryId, kept);
@@ -48,27 +48,26 @@ export async function addTariffsBillAndCosts(token, entryId) {
   }
   if (!kept.some((subentry) => subentry.subentry_type === "bill")) {
     await addBill(token, entryId, days);
-    console.log(`  + bill from ${days.first}, ${BILL_DAYS} days`);
+    console.log(`  + bill from ${days.first}, ${days.length} days`);
   }
 }
 
 /**
- * The whole days the seed covers, and the day before it began, in the house's
- * own time.
+ * The bill's dates, and the day the typed recovery covers.
  *
- * The seed covers the hours up to the one just gone, so its first day starts
- * part-way through and today is part-finished. A bill over either would say
- * some of its hours had no data, which no household's first bill does.
+ * The bill is last month's, as a household's usually is: with a year seeded
+ * there is a whole month to bill (HEA-347). Not this month, which is
+ * part-finished because the seed stops at the hour just gone: a bill over it
+ * would say some of its hours had no data, which no household's bill does.
+ *
+ * The recovery covers the seed's first day, so the saving payback works out
+ * starts on a 1st and its year is whole.
  */
-const BILL_DAYS = WINDOW_DAYS - 1;
-
-async function seededDays(token) {
-  const { time_zone: timeZone } = await api("/api/config", token);
-  const day = (back) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone }).format(
-      new Date(Date.now() - back * 86400000),
-    );
-  return { first: day(BILL_DAYS), before: day(WINDOW_DAYS + 1) };
+function seededDays() {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const length = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+  return { first: localDay(first), length, before: seedWindow().recoveredDay };
 }
 
 async function subentries(token, entryId) {
@@ -186,22 +185,29 @@ async function addCost(token, entryId, cost) {
   );
 }
 
+/**
+ * What the panels saved from the day they went in to the seed's first day, at
+ * `RECOVERED_BEFORE.perDay`, to the nearest ten.
+ */
 function recoveredBefore(days) {
-  return { kind: "recovered", ...RECOVERED_BEFORE, day: days.before };
+  const panels = INSTALLATION_COSTS.find((cost) => cost.kind === "cost").day;
+  const elapsed = (Date.parse(days.before) - Date.parse(panels)) / 86_400_000 + 1;
+  const amount = Math.round((elapsed * RECOVERED_BEFORE.perDay) / 10) * 10;
+  return { kind: "recovered", name: RECOVERED_BEFORE.name, day: days.before, amount };
 }
 
 /**
- * The bill for the seeded week, written from what the week was charged.
+ * Last month's bill, written from what that month was charged.
  *
  * Twice, because the integration is the only thing that knows what it charged:
  * kept first with placeholder figures, then read back through the bills card's
- * own check and corrected to figures a real bill for that week would print.
+ * own check and corrected to figures a real bill for that month would print.
  */
 async function addBill(token, entryId, days) {
   const placeholder = {
     figures: {
       first_day: days.first,
-      days_charged: BILL_DAYS,
+      days_charged: days.length,
       fixed_charges: 1,
       taxes: 0,
       total: 2,
@@ -239,7 +245,7 @@ async function enterBill(flow, bill, ending) {
   }
 }
 
-/** What the integration charged for the bill's week, figure by figure. */
+/** What the integration charged for the bill's month, figure by figure. */
 async function chargedForBill(token, firstDay) {
   const socket = await HaSocket.connect(token);
   try {
@@ -261,18 +267,18 @@ async function chargedForBill(token, firstDay) {
   }
 }
 
-/** The figures a real bill for the week would print. */
+/** The figures a real bill for the month would print. */
 function billFor(days, charged) {
   const cents = (value) => Math.round(value * 100) / 100;
   const tenths = (value) => Math.round(value * 10) / 10;
   const kwh = tenths(charged.kwh * BILL.meterReadsHigh);
   const amount = cents(kwh * charged.price);
-  const fixed = cents(BILL_DAYS * BILL.dailyCharge);
+  const fixed = cents(days.length * BILL.dailyCharge);
   const exportKwh = tenths(charged.exportKwh / BILL.meterReadsHigh);
   return {
     figures: {
       first_day: days.first,
-      days_charged: BILL_DAYS,
+      days_charged: days.length,
       fixed_charges: fixed,
       taxes: 0,
       total: cents(fixed + amount),

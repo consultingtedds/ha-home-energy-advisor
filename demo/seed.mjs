@@ -1,5 +1,6 @@
 /**
- * Write a fabricated week straight into the recorder.
+ * Write a fabricated year straight into the recorder: the whole year for the
+ * house meters and prices, the last five weeks for the devices (HEA-347).
  *
  * This is the step that makes the harness cheap. The cards read long-term
  * statistics, so the demo never has to run long enough for the engine to
@@ -28,15 +29,16 @@
 
 import {
   BATTERIES,
+  BATTERY_INSTALLED,
   BOUND_CONCEPTS,
   DEVICES,
   HOUSE,
   STORED_SOLAR_SHARE,
   TARIFF,
   UNTRACKED,
-  WINDOW_DAYS,
 } from "./house.mjs";
 import { HaSocket, freshAuth } from "./ha-client.mjs";
+import { daylightHalfHours, localDay, seasonal, seedWindow, sunStrength } from "./seasons.mjs";
 
 /**
  * How the devices sensor is found: by the `unique_id` we gave it, never by a
@@ -124,10 +126,19 @@ async function main() {
   try {
     const { rows, wholeHome } = await readDeviceRows(socket);
     const hours = hourlyWindow();
+    // The devices are built over the whole year, so the house meters are their
+    // sum, but only their last five weeks are written (see `seedWindow`).
+    const { devicesFrom } = seedWindow();
+    const recent = hours.findIndex((start) => start >= devicesFrom);
+    const recentHours = hours.slice(recent);
+    const lastWeeks = (series) =>
+      Object.fromEntries(
+        Object.entries(series).map(([concept, values]) => [concept, values.slice(recent)]),
+      );
     const compensation = await exportCompensation(socket);
 
     // Clear before writing, always. Home Assistant's import does not replace
-    // rows that are already there, so a reseed over an existing week keeps the
+    // rows that are already there, so a reseed over existing figures keeps the
     // old figures and reports success: nine of ten devices came back identical
     // to the cent after their profiles had been rewritten.
     const targets = [...statisticIds(rows, wholeHome), ...(compensation ? [compensation] : [])];
@@ -160,25 +171,30 @@ async function main() {
         addInto(house.savings, series.cost_savings);
         addInto(house.batterySavings, series.battery_savings);
       }
-      written += await importConcepts(socket, row.statistics, series, hours);
-      written += await importSource(socket, row.profile, series, hours);
+      const recentSeries = lastWeeks(series);
+      written += await importConcepts(socket, row.statistics, recentSeries, recentHours);
+      written += await importSource(socket, row.profile, recentSeries, recentHours);
     }
     for (const pool of rows.filter((row) => row.gross)) {
       const inside = rows
         .filter((row) => row.upstream === pool.key)
-        .map((row) => seriesByKey.get(row.key));
-      written += await importConcepts(socket, pool.statistics, summed(inside), hours);
+        .map((row) => lastWeeks(seriesByKey.get(row.key)));
+      written += await importConcepts(socket, pool.statistics, summed(inside), recentHours);
     }
 
     written += await importHouse(socket, house, hours);
-    written += await importWholeHome(socket, wholeHome, house, hours);
+    // The whole home's savings are the devices' sum, so they cover the same
+    // five weeks as the devices.
+    written += await importWholeHome(socket, wholeHome, lastWeeks(house), recentHours);
     written += await importCompensation(socket, compensation, house, hours);
 
-    await confirmReadable(socket, targets, hours);
+    // Every statistic has rows in the last five weeks, whichever window it got.
+    await confirmReadable(socket, targets, recentHours);
 
     console.log(
-      `Seeded ${written} statistics across ${rows.length} devices, ` +
-        `${WINDOW_DAYS} days to ${hours.at(-1).toISOString().slice(0, 10)}.`,
+      `Seeded ${written} statistics across ${rows.length} devices: the house ` +
+        `from ${localDay(hours[0])}, the devices from ${localDay(recentHours[0])}, ` +
+        `to ${localDay(hours.at(-1))}.`,
     );
     // Said out loud, because the alternative is a run that writes no bounds,
     // reports success, and leaves the range column unreachable - which is how
@@ -320,13 +336,16 @@ function summed(series) {
  * That leaves today part-finished, which is exactly what a real day looks like
  * part-way through. The screenshot run moves the picker back to a complete day
  * rather than photographing a morning.
+ *
+ * It starts thirteen months back, where `seedWindow` says, so payback has its
+ * twelve whole months (HEA-347). Counted an hour at a time from the start, so a
+ * clock change makes one day 23 or 25 hours long, as it does for a real meter.
  */
 function hourlyWindow() {
-  const end = new Date();
-  end.setMinutes(0, 0, 0);
+  const { start, end } = seedWindow();
   const hours = [];
-  for (let index = WINDOW_DAYS * HOURS_PER_DAY; index > 0; index -= 1) {
-    hours.push(new Date(end.getTime() - index * 3600_000));
+  for (let at = start.getTime(); at < end.getTime(); at += 3600_000) {
+    hours.push(new Date(at));
   }
   return hours;
 }
@@ -356,7 +375,7 @@ const HOUSE_METERS = [
 function statisticIds(rows, wholeHome) {
   // The bounds and forgone export are cleared with everything else where they
   // exist. A reseed that left them behind would restart their running totals in
-  // front of the old ones, which Home Assistant reads as a week-sized negative
+  // front of the old ones, which Home Assistant reads as a seed-sized negative
   // hour (HEA-121).
   const concepts = rows.flatMap((row) =>
     [...CONCEPTS, ...WRITTEN_WHERE_PUBLISHED]
@@ -389,8 +408,8 @@ function statisticIds(rows, wholeHome) {
  * committed it, so importing straight afterwards leaves rows from the previous
  * seeding sitting in front of the new ones. The new series restarts its running
  * total at zero, so the sum goes *backwards* at the join, and Home Assistant
- * correctly reports that hour as a large negative change - about minus a week's
- * worth. Every card then adds it up and shows negative money and negative
+ * correctly reports that hour as a large negative change - about minus the
+ * whole seed. Every card then adds it up and shows negative money and negative
  * energy, which looks like a product defect and is not (HEA-121).
  *
  * A real sensor cannot do this. Its statistics come from Home Assistant's own
@@ -422,19 +441,24 @@ async function clearAndWait(socket, ids) {
  * most obviously - would otherwise photograph a card with a device missing from
  * it, and nothing on the page would say why.
  *
- * Two minutes, raised from forty seconds. The original bound was tuned against
- * an instance that had been sitting idle, and the end-to-end run seeds one that
- * has just created sixty-one native helpers - the recorder is still working
- * through that, and twenty-five statistics were still uncommitted when the old
- * limit expired. Waiting longer costs nothing on a quiet instance, because this
- * returns the moment everything is readable.
+ * It waits as long as the recorder keeps making progress, and gives up only
+ * after three minutes in which nothing new became readable. A fixed limit
+ * cannot fit: forty seconds was enough for an idle instance, two minutes for
+ * one still creating sixty-one native helpers, and a year of house meters
+ * takes the recorder about a minute a statistic (HEA-347). The four still
+ * queued when the two minutes ran out were simply last in line. Waiting costs
+ * nothing on a quiet instance, because this returns the moment everything is
+ * readable.
  */
-const READBACK_ATTEMPTS = 120;
+const READBACK_STALL_MS = 180_000;
+const READBACK_EVERY_MS = 3000;
 
 async function confirmReadable(socket, ids, hours) {
   const start = hours[0].toISOString();
   const end = new Date(hours.at(-1).getTime() + 3600_000).toISOString();
-  for (let attempt = 0; attempt < READBACK_ATTEMPTS; attempt += 1) {
+  let fewest = Infinity;
+  let movedAt = Date.now();
+  for (;;) {
     const found = await socket.send({
       type: "recorder/statistics_during_period",
       start_time: start,
@@ -444,13 +468,17 @@ async function confirmReadable(socket, ids, hours) {
     });
     const missing = ids.filter((id) => !found[id]?.length);
     if (missing.length === 0) return;
-    if (attempt === READBACK_ATTEMPTS - 1) {
+    if (missing.length < fewest) {
+      fewest = missing.length;
+      movedAt = Date.now();
+    } else if (Date.now() - movedAt > READBACK_STALL_MS) {
       throw new Error(
         `${missing.length} statistics never became readable, including ` +
-          `${missing.slice(0, 4).join(", ")}. The cards would be short of them.`,
+          `${missing.slice(0, 4).join(", ")}, and none has for three minutes. ` +
+          "The cards would be short of them.",
       );
     }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, READBACK_EVERY_MS));
   }
 }
 
@@ -495,15 +523,21 @@ function dailyShape(profile) {
  * Generation is worth nothing at night, so a device's own share of it has to
  * follow the sun rather than its own draw. Whatever it would have taken from
  * generation after dark is bought from the grid instead.
+ *
+ * Centred on 14:00, and as long as the season makes the day: seven hours
+ * either side in June, four and a half in December (HEA-347).
  */
-function daylight(hour) {
-  if (hour < 7 || hour >= 21) return 0;
-  return Math.sin(((hour - 7) / 14) * Math.PI);
+function daylight(hour, date) {
+  const offset = (hour - 14) / daylightHalfHours(date);
+  if (Math.abs(offset) >= 1) return 0;
+  return Math.cos((offset * Math.PI) / 2);
 }
+
+/** The battery's first hour, when it is installed: none of its energy before. */
+const BATTERY_FROM = new Date(`${BATTERY_INSTALLED}T00:00:00`);
 
 /** Per-hour figures for one device, by concept. Deltas, not running totals. */
 function profileSeries(profile, hours) {
-  const perDay = profile.weekKwh / WINDOW_DAYS;
   const shape = dailyShape(profile);
   const series = Object.fromEntries(
     [...CONCEPTS, ...WRITTEN_WHERE_PUBLISHED].map((concept) => [
@@ -514,10 +548,19 @@ function profileSeries(profile, hours) {
 
   for (const start of hours) {
     const hour = start.getHours();
-    const used = perDay * shape[hour];
+    // Before the battery went in there was none to draw on, and nothing to lose
+    // in one: what a device took from it then came off the meter.
+    const hasBattery = start >= BATTERY_FROM;
+    const perDay = (profile.weekKwh / 7) * seasonal(profile.season, start);
+    const used = profile.lost && !hasBattery ? 0 : perDay * shape[hour];
 
-    const solar = used * profile.share.generation * daylight(hour);
-    const battery = used * profile.share.battery;
+    const battery = hasBattery ? used * profile.share.battery : 0;
+    // A summer sun could cover more than the device drew, so the roof is capped
+    // at what the battery didn't supply.
+    const solar = Math.min(
+      used * profile.share.generation * daylight(hour, start) * sunStrength(start),
+      used - battery,
+    );
     const grid = used - solar - battery;
 
     // The part of the battery's energy that was sunshine stored earlier, and
@@ -548,7 +591,7 @@ function profileSeries(profile, hours) {
     series.battery_savings.push(battery * price - bought * stored);
     // The generation this device used, directly and through the battery,
     // valued at the export rate - the engine's own rule (ADR-0027). One rate
-    // all week, so the rate it was stored at is the rate now.
+    // all year, so the rate it was stored at is the rate now.
     series.forgone_export.push((solar + storedSolar) * TARIFF.export);
 
     // The cost range, which must bracket the actual cost rather than merely
@@ -646,7 +689,7 @@ async function importSource(socket, profile, series, hours) {
  * The house meters, derived from what the devices did rather than invented.
  *
  * This is the demo's version of the invariant the product itself has to hold:
- * the meters and the devices describe the same week, so a reader who adds the
+ * the meters and the devices describe the same year, so a reader who adds the
  * cards up against the Energy Dashboard finds them agreeing.
  */
 async function importHouse(socket, house, hours) {
@@ -668,7 +711,7 @@ async function importHouse(socket, house, hours) {
     await importOne(socket, statisticId, "kWh", runningTotal(series[index], hours));
   }
 
-  // The day rate and the export price, so the week the meters have just been
+  // The day rate and the export price, so the year the meters have just been
   // given can be priced: by the Energy Dashboard, and by the current plan,
   // which a bill is checked against (HEA-336). The night rate is a plain
   // number there, with nothing to record.

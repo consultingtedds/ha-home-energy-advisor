@@ -11,7 +11,7 @@
  *
  * ## The two modes, and what each is worth
  *
- * By default the week is **seeded** - figures written straight into statistics,
+ * By default the year is **seeded** - figures written straight into statistics,
  * which is what lets a container ten minutes old show a dashboard worth
  * asserting against. That proves the display path end to end and proves nothing
  * about the accounting: the cards are being checked against numbers we handed
@@ -126,7 +126,7 @@ async function pass(language, engineMode) {
 
   if (engineMode) {
     // No seed. The whole point of engine mode is that every figure on the page
-    // was computed here, so writing a fabricated week over the top would defeat
+    // was computed here, so writing a fabricated year over the top would defeat
     // it entirely.
     console.log("Waiting for the engine to close its first interval...");
     const auth2 = await freshAuth();
@@ -150,7 +150,7 @@ async function pass(language, engineMode) {
       }
     }
   } else {
-    console.log("Seeding a week...");
+    console.log("Seeding a year...");
     node("seed.mjs");
   }
 

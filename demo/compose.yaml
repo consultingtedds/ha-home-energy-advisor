@@ -29,6 +29,11 @@ services:
       # The integration under test, read-only: the demo must never be able to
       # write back into the working tree.
       - ../custom_components/home_energy_advisor:/config/custom_components/home_energy_advisor:ro
+      # The recorder's database, on Docker's own disk rather than under
+      # `config/`. SQLite on a folder mounted from Windows commits so slowly
+      # that a seeded year took a minute a statistic, about two hours in all
+      # (HEA-347). `configuration.yaml` points the recorder here.
+      - recorder:/db
 
     environment:
       TZ: Europe/Madrid
@@ -36,3 +41,6 @@ services:
     # A demo instance that comes back after a reboot is a demo instance nobody
     # remembers is running.
     restart: "no"
+
+volumes:
+  recorder:

@@ -120,7 +120,7 @@ function assert(condition, message) {
  *
  * Set by `run-e2e.mjs --engine`, which skips the seed and waits the engine out.
  * The figure checks below are skipped in that mode - they are written against
- * the seeded week's shape, and a house an hour old has a much smaller one.
+ * the seeded year's shape, and a house an hour old has a much smaller one.
  */
 const ENGINE_MODE = process.argv.includes("--engine");
 
@@ -350,7 +350,7 @@ async function periodChecks(page) {
     );
   });
 
-  // Only when the figures are the seeded week's. In engine mode the data is
+  // Only when the figures are the seeded year's. In engine mode the data is
   // today - the instance is an hour old - and stepping back would land on a day
   // that has never existed, which would read as the engine having computed
   // nothing.
@@ -514,7 +514,7 @@ async function figureChecks(page) {
     for (const card of ["hea-totals-card", "hea-devices-card"]) {
       await showCard(page, DASHBOARD_PATH, card);
       const empty = await page.getByText("No cost recorded in this period").count();
-      assert(empty === 0, `a card beside ${card} reported an empty period against a seeded week`);
+      assert(empty === 0, `a card beside ${card} reported an empty period against a seeded year`);
     }
   });
   console.log("");

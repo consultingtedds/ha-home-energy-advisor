@@ -63,7 +63,7 @@ export const HOUSE = {
  * its own, nested under the pool's. The levels and capacities are what let the
  * loss be measured at all, so without them neither device appears.
  *
- * `lossWeekKwh` is what each is seeded as having lost over the week, unequal so
+ * `lossWeekKwh` is what each is seeded as losing in a usual week, unequal so
  * the two rows can be told apart. The pool's figure is their sum, which is how
  * the integration publishes it.
  */
@@ -87,7 +87,7 @@ export const BATTERIES = [
 ];
 
 /**
- * The tariff the seeded week is priced against, matching the template sensors.
+ * The tariff the seeded year is priced against, matching the template sensors.
  * Two steps, because a flat rate makes the cost-over-time card a straight line
  * and takes the point out of "run it in the afternoon instead". The export rate
  * is what the seed values forgone export at.
@@ -155,6 +155,12 @@ export const PLANS = [
 ];
 
 /**
+ * The day the battery went in. The seed gives the house no battery before it,
+ * so the saving before then is the panels' alone (HEA-347).
+ */
+export const BATTERY_INSTALLED = "2026-02-03";
+
+/**
  * What the installation cost, for payback (HEA-242): the panels, a grant
  * towards them, and a battery added later, which is the step that starts the
  * climb again on the card's chart.
@@ -162,20 +168,20 @@ export const PLANS = [
 export const INSTALLATION_COSTS = [
   { kind: "cost", name: "Solar panels", day: "2025-04-14", amount: 6800 },
   { kind: "grant", name: "Solar grant", day: "2025-06-02", amount: 1200 },
-  { kind: "cost", name: "Battery", day: "2026-02-03", amount: 4900 },
+  { kind: "cost", name: "Battery", day: BATTERY_INSTALLED, amount: 4900 },
 ];
 
 /**
- * What the installation had saved before the seeded week, which payback cannot
- * work out because there are no statistics for it. Entered up to the day before
- * the week starts.
+ * What the panels had saved before the seeded year, which payback cannot work
+ * out because there are no statistics for it. Entered up to the seed's first
+ * day, at about what the panels alone save a day, so it grows as the window
+ * moves on and payback stays the same number of years away.
  */
-export const RECOVERED_BEFORE = { name: "Saved before the records", amount: 1450 };
+export const RECOVERED_BEFORE = { name: "Saved before the records", perDay: 4.5 };
 
 /**
- * The bill for the seeded week's whole days. Its energy is what the meters
- * recorded, 2% higher as a utility's meter often reads, at the plan's own
- * price, so the energy agrees. Its daily charge is a few cents above the
+ * Last month's bill. Its energy is what the meters recorded, 2% higher as a
+ * utility's meter often reads, at the plan's own price, so the energy agrees. Its daily charge is a few cents above the
  * current plan's, which is the disagreement a bill check exists to find.
  */
 export const BILL = { meterReadsHigh: 1.02, dailyCharge: 0.45 };
@@ -212,10 +218,12 @@ export const GRID_METERS = [
 /**
  * The devices the demo tracks.
  *
- * `share` splits a device's energy across the three sources, and the seed turns
- * that into money at the tariff above. `hours` is the window it runs in, given
- * as `[from, to]` and allowed to wrap past midnight; `baseline` is the share
- * that never stops, for things that tick over all day.
+ * `weekKwh` is a device's usual week: the seed writes a year (HEA-347), and
+ * `season` moves energy between its weeks without changing that average (see
+ * `seasons.mjs`). `share` splits a device's energy across the three sources,
+ * and the seed turns that into money at the tariff above. `hours` is the window
+ * it runs in, given as `[from, to]` and allowed to wrap past midnight;
+ * `baseline` is the share that never stops, for things that tick over all day.
  *
  * The window is what decides the saving, more than the shares do. A device
  * timed for the middle of the day meets generation at its strongest and saves
@@ -256,6 +264,8 @@ export const DEVICES = [
     weekKwh: 41.6,
     share: { grid: 0.32, generation: 0.52, battery: 0.16 },
     hours: [12, 21],
+    // Cooling, so mostly a summer load: little in January, most in July.
+    season: { peak: "summer", swing: 0.7 },
   },
   {
     name: "Wall Lights",
@@ -291,6 +301,8 @@ export const DEVICES = [
     weekKwh: 16.2,
     share: { grid: 0.84, generation: 0.02, battery: 0.14 },
     hours: [18, 22],
+    // Used more when the washing can't go on the line.
+    season: { peak: "winter", swing: 0.35 },
   },
   {
     name: "Washing Machine",
@@ -328,6 +340,7 @@ export const DEVICES = [
     weekKwh: 5.2,
     share: { grid: 0.60, generation: 0.05, battery: 0.35 },
     hours: [20, 24],
+    season: { peak: "summer", swing: 0.8 },
   },
   {
     name: "Panel Heater",
@@ -338,6 +351,8 @@ export const DEVICES = [
     weekKwh: 11.3,
     share: { grid: 0.90, generation: 0.02, battery: 0.08 },
     hours: [18, 23],
+    // Barely on in summer.
+    season: { peak: "winter", swing: 0.9 },
   },
   {
     name: "Water Heater",
@@ -350,6 +365,8 @@ export const DEVICES = [
     weekKwh: 28.7,
     share: { grid: 0.01, generation: 0.96, battery: 0.03 },
     hours: [11, 16],
+    // Colder water in winter takes more heating, when the sun gives less.
+    season: { peak: "winter", swing: 0.25 },
   },
   {
     name: "Kitchen Circuit",
@@ -407,6 +424,8 @@ export const UNTRACKED = {
   // Much of it never stops - standby, the router, the fridge - so a good part
   // of the day carries a floor rather than a window.
   baseline: 0.45,
+  // Lighting and the rest of the house draw a little more in winter.
+  season: { peak: "winter", swing: 0.1 },
 };
 
 /**
@@ -421,12 +440,6 @@ export const UNTRACKED_SOURCES = [
   "sensor.phone_battery_energy",
   "sensor.solar_forecast_today",
 ];
-
-/**
- * The window the screenshots show: seven whole days ending at last midnight, so
- * a rerun on any day produces the same shape rather than a part-finished today.
- */
-export const WINDOW_DAYS = 7;
 
 /**
  * The two cost-range concepts, named here because the seed and the setup both

@@ -1,7 +1,7 @@
 /**
  * What the accounting engine itself computed, inside the container (HEA-116).
  *
- * Everything else in the end-to-end run asserts against a *seeded* week -
+ * Everything else in the end-to-end run asserts against a *seeded* year -
  * figures the engine never produced, written straight into statistics so that a
  * container minutes old has a dashboard worth photographing. That exercises the
  * whole display path and none of the product's actual claim.

@@ -38,6 +38,11 @@ const DISPOSABLE = [
   "/config/.storage",
   "/config/.HA_VERSION",
   "/config/.ha_run.lock",
+  // The recorder's database, on its own volume since HEA-347, and where it was
+  // before, in case an older container left one behind.
+  "/db/home-assistant_v2.db",
+  "/db/home-assistant_v2.db-wal",
+  "/db/home-assistant_v2.db-shm",
   "/config/home-assistant_v2.db",
   "/config/home-assistant_v2.db-wal",
   "/config/home-assistant_v2.db-shm",

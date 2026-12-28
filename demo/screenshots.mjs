@@ -98,7 +98,7 @@ async function main() {
     console.log("Seeding:");
     execFileSync(process.execPath, [join(HERE, "seed.mjs")], { stdio: "inherit" });
 
-    // After the seed, because the bill is written from what the seeded week was
+    // After the seed, because the bill is written from what the seeded month was
     // charged (HEA-346).
     console.log("Plans, costs and a bill:");
     const entry = await existingEntry(auth.access_token);

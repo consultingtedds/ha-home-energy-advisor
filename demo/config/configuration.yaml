@@ -9,7 +9,7 @@
 # The counters below advance from a fixed date so they are alive rather than
 # static, but nothing in a screenshot comes from them. The figures the cards
 # show are written straight into the recorder by `seed.mjs`, because waiting for
-# the engine to accumulate a week is the one thing this harness must not do.
+# the engine to accumulate a year is the one thing this harness must not do.
 
 homeassistant:
   name: Demo
@@ -22,10 +22,14 @@ homeassistant:
   country: ES
   time_zone: Europe/Madrid
 
-# Statistics are what the cards read and what the seed writes, so the retention
-# window has to outlast the seeded week by a wide margin. A `purge_keep_days`
-# shorter than the seed would quietly delete the screenshots' own data.
+# The long-term statistics the cards read and the seed writes are never purged,
+# so `purge_keep_days` limits only states and short-term statistics.
+#
+# The database lives on the `recorder` volume (`compose.yaml`), not under
+# `config/`: on a folder mounted from Windows, SQLite is far too slow to import
+# a seeded year (HEA-347).
 recorder:
+  db_url: sqlite:////db/home-assistant_v2.db
   purge_keep_days: 30
 
 history:
@@ -53,7 +57,7 @@ template:
         state_class: measurement
         state: "{{ 0.0740 }}"
 
-      # Each register climbs at its own steady rate. The seeded week is split by
+      # Each register climbs at its own steady rate. The seeded year is split by
       # the hour, day energy on the day register and night on the night one;
       # these only have to be counters the integration can read.
       - name: Grid Import Day

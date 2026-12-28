@@ -22,7 +22,7 @@ minutes.
 ## What it cannot answer
 
 The integration here is real, installed and configured through its own flow. The
-**figures are not**. `demo/seed.mjs` writes the week straight into long-term
+**figures are not**. `demo/seed.mjs` writes a year straight into long-term
 statistics with `recorder/import_statistics`, so nothing in a screenshot was
 computed by the accounting engine, and no statistic here was compiled from
 recorded states.
@@ -32,7 +32,7 @@ rules out a whole class of question. Nothing that depends on Home Assistant
 compiling statistics *from states* can be asked here - reset behaviour and the
 long-term statistics compiler among them (HEA-122 was settled against the real
 recorder in `tests/test_reset_statistics.py` instead). Running `reset_totals` on
-the demo would clear the seeded week and prove nothing.
+the demo would clear the seeded figures and prove nothing.
 
 What this instance tests well is setup, discovery, the flows, the dashboard and
 the cards.
@@ -45,7 +45,7 @@ Docker Desktop has to be running. Nothing else is needed.
 node demo/run-e2e.mjs      # build a house, assert against it, repeat in Spanish
 node demo/reset.mjs        # throw the house away, leave a container ready
 node demo/setup.mjs        # onboard, build the rooms, fill in the Energy Dashboard
-node demo/screenshots.mjs  # drive the flows, seed a week, photograph everything
+node demo/screenshots.mjs  # drive the flows, seed a year, photograph everything
 node demo/cold-load.mjs 10 # load the dashboard cold N times and count what renders
 ```
 
@@ -62,14 +62,15 @@ node demo/run-e2e.mjs --engine # no seed: assert what the engine computed
 node demo/e2e.mjs              # assert against a house that already exists
 ```
 
-Ten minutes or so, because each language rebuilds the instance from nothing.
+About half an hour a language, because each rebuilds the instance from nothing
+and the recorder takes most of that importing the seeded year (HEA-347).
 
 ### The two modes, and what each is worth
 
 This matters more than the command list, because the default mode does **not**
 test the accounting at all.
 
-By default the week is **seeded**: figures written straight into statistics,
+By default the year is **seeded**: figures written straight into statistics,
 which is what lets a container ten minutes old show a dashboard worth asserting
 against. That proves the display path end to end - the strategy, the cards, the
 bundle, the entity ids - and proves nothing about the engine. The cards are
@@ -213,12 +214,26 @@ its energy splits across grid, generation and battery. Change it and rerun.
 
 The plans, the installation costs and the bill are in the same file (HEA-346),
 and `demo/tariffs.mjs` enters them through the integration's own flows after the
-seed. The bill is written from what the seeded week was charged: kept first with
-placeholder figures, read back through the bills card's check, then corrected,
-so its energy agrees and its daily charge is deliberately a few cents out. It
-covers the seed's whole days only, since the seed starts part-way through a day.
-The plans card and the Tariffs tab are photographed over the last seven days,
-because plans a day apart differ by cents.
+seed. The bill is last month's, written from what that month was charged: kept
+first with placeholder figures, read back through the bills card's check, then
+corrected, so its energy agrees and its daily charge is deliberately a few cents
+out. The plans card and the Tariffs tab are photographed over the last seven
+days, because plans a day apart differ by cents.
+
+**The seeded year (HEA-347).** The house meters, the prices and the export
+earnings cover the last day of the month thirteen months back to the current
+hour, so twelve whole months are always complete and payback can project a
+date. The "saved before the records" entry runs up to that first day. The year
+has seasons, from `demo/seasons.mjs`: less sun and shorter days in winter, the
+heaters in winter, the air conditioner and the fan in summer. The battery takes
+part only from the day it was installed.
+
+**The devices get only the last five weeks.** Their figures are built over the
+whole year, so the house meters are their sum, but only the five weeks are
+written: Home Assistant imports a statistic a row at a time, about a minute for
+a year of hours, and a year of all 160 statistics made a rebuild two and a half
+hours. Payback, the plan comparison, the bill check and the Energy Dashboard read
+only house-level statistics. A device card over "this year" shows five weeks.
 
 A device's saving comes mostly from **when** it runs, not from its shares.
 Generation is worth something only while the sun is up, so a midday timer saves
@@ -234,20 +249,28 @@ README makes in words.
   came back as real ones. Images are the one thing the checker cannot read, so
   the guarantee comes from everything in them being generated from a file that
   it can.
-- **Statistics imports do not replace what is already there.** A reseed over an
-  existing week silently keeps the old figures and reports success. The seed
+- **Statistics imports do not replace what is already there.** A reseed over
+  existing figures silently keeps the old ones and reports success. The seed
   clears each statistic before writing it.
+- **The recorder's database cannot live on the Windows-mounted `config/`.**
+  SQLite there commits so slowly that the seeded year never finished. It lives
+  on the `recorder` volume (`compose.yaml`), which `reset.mjs` empties like the
+  rest.
+- **An import is acknowledged long before it is readable.** The recorder works
+  through its queue a statistic at a time, so the seed reads every statistic
+  back and waits for as long as more keep arriving, giving up only after three
+  minutes with no progress.
 - **Home Assistant rejects an imported statistic dated in the future**, and
-  rejects the whole series rather than the offending rows. So the week stops at
+  rejects the whole series rather than the offending rows. So the seed stops at
   the current hour, which leaves today part-finished, and the screenshot run
   steps the picker back to the last complete day rather than photographing a
   morning where half the house has not run yet.
 - **A kept instance is only right for yesterday and earlier once it has been up
-  an hour.** The seed ends each statistic on a week's running total, while the
+  an hour.** The seed ends each statistic on its running total, while the
   integration's own sensors started from zero when the container came up. The
   first hour Home Assistant compiles from the live sensors books the drop from
   one to the other as a change, so every figure falls back by its whole seeded
-  week in that hour - seen on 2026-10-14 as -6.52 on a cost and -41.6 kWh on its
+  total in that hour - seen on 2026-10-14 as -6.52 on a cost and -41.6 kWh on its
   energy. Any period including today then nets to about nothing, and a card that
   only shows something where it is non-zero, such as Could have earned, quietly
   doesn't. The checks never meet it because they step back to yesterday before

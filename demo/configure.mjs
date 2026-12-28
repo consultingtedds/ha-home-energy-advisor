@@ -25,7 +25,7 @@ import { giveUpReport, hasFigures, noted } from "./progress.mjs";
 
 const DOMAIN = "home_energy_advisor";
 
-/** The currency the seeded week is priced in, matching `house.mjs`'s tariff. */
+/** The currency the seeded year is priced in, matching `house.mjs`'s tariff. */
 const CURRENCY = "EUR";
 
 export async function api(path, token, { method = "GET", body } = {}) {
