@@ -1370,7 +1370,9 @@ after 1.0". A part is built only when a household needs it.
   HEA-290 (supply-meter readings) and HEA-288 (compare on the CNMC) are parked.
 - **Epic 16 - Reference home upkeep (HEA-326), local only.** HEA-319 (tidy up
   after moving to HEA's price sensors, and an audit of every generation,
-  electricity and pricing sensor) and HEA-123 (the post-winter battery review).
+  electricity and pricing sensor) is done: the old price, standing charge and
+  PEES entities are gone, and 232 orphaned statistics were cleared on
+  2026-12-28. Left: HEA-123 (the post-winter battery review).
 
 Outside any epic: HEA-295 (edit plans from the card, parked). HEA-272 (clear a
 chosen period's figures, discussion 58) shipped in 1.9.0: a Configure step that
