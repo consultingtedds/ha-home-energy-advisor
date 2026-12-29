@@ -205,19 +205,19 @@ serve card code that no longer matches the sources under review.
 ### Trying a change against a real Home Assistant
 
 `demo/` stands up a throwaway Home Assistant in a container, with an invented
-household in it: rooms, devices, a week of fabricated figures, and the
+household in it: rooms, devices, a year of fabricated figures, and the
 integration set up against them. It needs Docker and nothing else.
 
 ```bash
 node demo/run-e2e.mjs      # build a house, assert against it, repeat in Spanish
 node demo/reset.mjs        # throw the house away, leave a container ready
 node demo/setup.mjs        # onboard, build the rooms, fill in the Energy Dashboard
-node demo/screenshots.mjs  # drive the setup flow, seed a week, photograph it all
+node demo/screenshots.mjs  # drive the setup flow, seed a year, photograph it all
 node demo/cold-load.mjs 10 # load the dashboard cold N times, and count what renders
 ```
 
 **`run-e2e.mjs` is the one to reach for before a frontend change.** It takes
-about ten minutes and is deliberately not one of the gates - too slow, needs
+about an hour, half an hour a language, and is deliberately not one of the gates - too slow, needs
 Docker, and Home Assistant ships monthly and will break it periodically.
 
 It earns that anyway. The unit tests mount a card against a double, which cannot

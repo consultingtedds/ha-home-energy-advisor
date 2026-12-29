@@ -1351,9 +1351,10 @@ after 1.0". A part is built only when a household needs it.
   charge from a household's sensor as its own bill line (discussion 67), shipped
   in 1.9.0: each plan can name the sensor, and "Buying everything from the grid"
   carries the same charge. hlps4 is checking it against their December invoice.
-  Parked or waiting for a household: HEA-315 (bands by season), HEA-309 (price
-  sensors that follow an allowance), HEA-263 (a measured demand charge, after
-  HEA-322), HEA-266 (Energy Manager files) and HEA-289 (Australian plan data).
+  Parked until a household needs them: HEA-315 (bands by season), HEA-309 (price
+  sensors that follow an allowance, parked 2026-12-29), HEA-263 (a measured
+  demand charge, after HEA-322), HEA-266 (Energy Manager files) and HEA-289
+  (Australian plan data).
 - **Epic 14 - What the installation earns (HEA-324).** HEA-306 (the plan a
   household would be on without its installation) shipped in 1.9.0: the card
   says what the installation saved against it, and `compare_plans` returns it.
@@ -1386,7 +1387,8 @@ has the demo enter plans, installation costs and a bill, so the README shows the
 plan comparison, the bill check and payback. HEA-347 seeds the demo with a year
 of the house's figures, with seasons, so the payback picture projects a date
 and the bill check reads a whole month. All three are documentation only, and
-reach HACS users with the next release.
+reach HACS users with the next release. HEA-348 raised the `node-forge` override
+to 1.5.0 for Dependabot alerts 46 to 48 (development scope only).
 
 Sequencing: 1 → 2 → 3 → 4 → 5 → 6 → 8. Epic 3 had no HA dependencies and could
 start as soon as Epic 1 landed. Epic 7 is cancelled, and Epic 9 closed with

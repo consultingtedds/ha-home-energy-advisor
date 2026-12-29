@@ -4,7 +4,7 @@
 # invented, its figures are seeded by `seed.mjs` rather than measured, and the
 # whole thing is meant to be destroyed and rebuilt rather than maintained.
 #
-# See `README.md` in this directory for the sequence that fills it.
+# See `docs/notes/DEMO_INSTANCE.md` for the sequence that fills it.
 name: hea-demo
 
 services:
