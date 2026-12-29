@@ -43,6 +43,12 @@
 # `axios` is overridden for the same reason: scanner 5.1.0 pins 1.21.0 exactly,
 # and the fix for advisory alert 45 (moderate, development scope) is in 1.22.0
 # (HEA-344).
+#
+# `node-forge` is overridden for the same reason too: scanner 5.1.0 pins 1.4.3
+# exactly, and Dependabot raises no PR for a pin it cannot move. The override
+# was added for alerts on 1.4.0 (HEA-274), and each later fix raises its floor:
+# 1.4.4 for alert 44 (HEA-339), 1.5.0 for alert 46 (HEA-348), both low and
+# development scope.
 
 version: 2
 
