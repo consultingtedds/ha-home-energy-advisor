@@ -79,7 +79,63 @@ async def async_energy_prefs(hass: HomeAssistant) -> Any:  # noqa: ANN401 - unty
         manager = await async_get_manager(hass)
     except Exception:  # noqa: BLE001 - optional; it must never block anything
         return None
-    return manager.data
+    return legacy_prefs(manager.data)
+
+
+# Home Assistant 2027.1 (energy store version 2) keeps every source in `sources`
+# with a resource and a type, and every device in `devices` with a resource.
+# These are the old names of each, as the core's own `energy/get_prefs` still
+# sends them.
+_LEGACY_SOURCE_TYPES: Mapping[tuple[str, str], str] = MappingProxyType(
+    {
+        ("electricity", "meter"): "grid",
+        ("electricity", "production"): "solar",
+        ("electricity", "storage"): "battery",
+        ("electricity", "home"): "home",
+        ("gas", "meter"): "gas",
+        ("water", "meter"): "water",
+        ("heat", "meter"): "heat",
+    }
+)
+_LEGACY_DEVICE_KEYS: Mapping[str, str] = MappingProxyType(
+    {
+        "electricity": "device_consumption",
+        "gas": "device_consumption_gas",
+        "water": "device_consumption_water",
+        "heat": "device_consumption_heat",
+    }
+)
+
+
+def legacy_prefs(prefs: Any) -> Any:  # noqa: ANN401 - untyped HA prefs
+    """The Energy Dashboard's preferences in the shape of before 2027.1.
+
+    Every reader here knows the preferences of before Home Assistant 2027.1.
+    From 2027.1 they are turned back into that shape: a source gets its old
+    type and `rate_config` becomes `power_config` again, and the devices are
+    split by resource. Older preferences are returned as they are.
+    """
+    if not prefs or "sources" not in prefs:
+        return prefs
+    sources = []
+    for source in prefs["sources"]:
+        old_type = _LEGACY_SOURCE_TYPES.get(
+            (source.get("resource"), source.get("type"))
+        )
+        if old_type is None:
+            continue
+        legacy = {key: value for key, value in source.items() if key != "resource"}
+        legacy["type"] = old_type
+        if "rate_config" in legacy:
+            legacy["power_config"] = legacy.pop("rate_config")
+        sources.append(legacy)
+    devices: dict[str, list[Any]] = {key: [] for key in _LEGACY_DEVICE_KEYS.values()}
+    for device in prefs.get("devices", []):
+        if (key := _LEGACY_DEVICE_KEYS.get(device.get("resource"))) is not None:
+            devices[key].append(
+                {name: value for name, value in device.items() if name != "resource"}
+            )
+    return {**prefs, "energy_sources": sources, **devices}
 
 
 def export_price_of(
