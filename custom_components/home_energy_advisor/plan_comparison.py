@@ -47,8 +47,10 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter
 
 from .const import (
+    CONF_CYCLE_METERS,
     CONF_GENERATION_ENTITY,
     CONF_HOUSE_CONSUMPTION_ENTITY,
+    CONF_INTEGRAL_HELPERS,
     CONF_PERIOD_FROM,
     CONF_PERIOD_PLAN,
     CONF_PLAN_ARCHIVED,
@@ -65,6 +67,7 @@ from .const import (
     IMPOSSIBLE_KWH_PER_HOUR,
     SERVICE_COMPARE_PLANS,
     SUBENTRY_TYPE_BILL,
+    SUBENTRY_TYPE_DEVICE,
     SUBENTRY_TYPE_INSTALLATION_COST,
     SUBENTRY_TYPE_PLAN,
 )
@@ -122,6 +125,13 @@ _A_MONTH_AND_MORE = timedelta(days=32)
 # How far back a daily charge entity's last recorded figure is carried from.
 _RATE_CARRIED = timedelta(days=31)
 _ENERGY_UNITS = {str(unit) for unit in UnitOfEnergy}
+# What an entry holds that no plan is priced from.
+_NOT_COMPARED = (
+    SUBENTRY_TYPE_BILL,
+    SUBENTRY_TYPE_DEVICE,
+    SUBENTRY_TYPE_INSTALLATION_COST,
+)
+_HELPERS_MADE = (CONF_CYCLE_METERS, CONF_INTEGRAL_HELPERS)
 # The two resolutions the recorder keeps that a comparison reads.
 _Period = Literal["5minute", "hour", "month"]
 
@@ -975,6 +985,99 @@ async def _installation(
         "paid": _number(paid),
         "saved": _number(without - paid),
     }
+
+
+@dataclass(frozen=True)
+class MeasuredFrom:
+    """All the installation's saving is worked out from, but the statistics.
+
+    Two that are equal give the same saving from the same statistics, so a
+    month's saving can be kept while this stays as it was (HEA-353). Anything
+    the comparison comes to read belongs here too.
+
+    `settings` is the entry, less what only the accounting, the bills and
+    payback itself read. `paid` is what the current plan follows, as resolved
+    from the Energy Dashboard. `read_now` is what is read from states rather
+    than statistics: each price's unit, each daily charge's figure, and whether
+    each calendar can answer, none of which is known while Home Assistant
+    starts. `meters` are the statistics whose running totals it counts.
+    """
+
+    settings: tuple[object, ...]
+    paid: _Paid | None
+    read_now: tuple[object, ...]
+    meters: frozenset[str]
+
+
+async def async_measured_from(hass: HomeAssistant, entry: ConfigEntry) -> MeasuredFrom:
+    """What the installation's saving is worked out from, as it is now."""
+    paid = await _paid_prices(hass, entry)
+    plans = plans_of(entry)
+    return MeasuredFrom(
+        settings=(hass.config.time_zone, *_settings_compared(entry)),
+        paid=paid,
+        read_now=(
+            _price_units(hass, paid, plans.values()),
+            _charges_now(hass, paid, plans.values()),
+            await _calendars_answering(hass, plans.values()),
+        ),
+        meters=_meters_compared(entry, paid),
+    )
+
+
+def _settings_compared(entry: ConfigEntry) -> tuple[object, ...]:
+    """The entry, less the helpers it made and the subentries no plan reads."""
+    return (
+        {key: value for key, value in entry.data.items() if key not in _HELPERS_MADE},
+        dict(entry.options),
+        {
+            subentry_id: (subentry.subentry_type, subentry.title, dict(subentry.data))
+            for subentry_id, subentry in entry.subentries.items()
+            if subentry.subentry_type not in _NOT_COMPARED
+        },
+    )
+
+
+def _price_units(
+    hass: HomeAssistant, paid: _Paid | None, plans: Iterable[TariffPlan]
+) -> dict[str, Decimal]:
+    """What each price followed is multiplied by to be per kWh."""
+    followed = _market_entities(plans) | (paid.entities if paid else set())
+    return {entity: price_per_kwh(hass, entity) for entity in followed}
+
+
+def _charges_now(
+    hass: HomeAssistant, paid: _Paid | None, plans: Iterable[TariffPlan]
+) -> dict[str, Decimal | None]:
+    """Each daily charge entity's figure now, which hours before its first take."""
+    rules = paid.rules if paid else {}
+    entities = {
+        rules.get(CONF_PLAN_DAILY_CHARGE_ENTITY),
+        rules.get(CONF_PLAN_DEMAND_CHARGE_ENTITY),
+        *(plan.demand_entity for plan in plans),
+    }
+    return {entity: _number_of(hass, entity) for entity in entities if entity}
+
+
+async def _calendars_answering(
+    hass: HomeAssistant, plans: Iterable[TariffPlan]
+) -> dict[str, bool]:
+    """Whether each plan's holidays can be read, asked of today alone."""
+    start = dt_util.start_of_local_day()
+    return {
+        calendar: await async_holidays(hass, calendar, start, start + timedelta(days=1))
+        is not None
+        for calendar in sorted({plan.holidays for plan in plans if plan.holidays})
+    }
+
+
+def _meters_compared(entry: ConfigEntry, paid: _Paid | None) -> frozenset[str]:
+    """Every statistic the saving reads a running total of."""
+    grids = grid_meters_of(entry).values()
+    flows = {grid.imported for grid in grids}
+    flows |= {grid.exported for grid in grids if grid.exported}
+    charged = {paid.daily_statistic} if paid and paid.daily_statistic else set()
+    return frozenset(flows | set(_use_meters(entry) or {}) | charged)
 
 
 def _archived(entry: ConfigEntry) -> set[str]:

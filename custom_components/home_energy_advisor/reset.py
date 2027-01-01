@@ -42,6 +42,7 @@ from .const import (
     SERVICE_RESET_TOTALS,
 )
 from .cycle_meter import async_reset_cycle_meters, utility_meter_output_sensor
+from .finished_months import async_forget_once_written
 from .helper_ownership import helper_entry_id, helper_was_created
 from .schemas import vol
 
@@ -95,6 +96,8 @@ async def async_reset_totals(hass: HomeAssistant, entry: HeaConfigEntry) -> None
     entry.runtime_data.async_reset_totals()
     await async_reset_cycle_meters(hass, entry)
     get_instance(hass).async_clear_statistics(statistic_ids)
+    # The price sensors' history goes too, which payback's months came from.
+    await async_forget_once_written(hass)
 
 
 def _owned_statistic_ids(hass: HomeAssistant, entry: HeaConfigEntry) -> list[str]:

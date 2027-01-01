@@ -128,3 +128,37 @@ estimate can know. It counts the years from the first cost, which is where
 payback has always started, so a battery bought later lengthens the wait rather
 than restarting the count. When there is no date, it leads with the share
 recovered and says why.
+
+## Amendment, 2027-01-01: finished months are kept between loads
+
+From HEA-353. Payback took 8 to 10 seconds on the reference home at every load,
+for 31 months, and a repeat was no faster than the first. Each month that
+passed would have added about a third of a second.
+
+A finished month's saving is now kept in memory. A month is finished once it
+has been over for a day and Home Assistant has dropped its 5-minute statistics,
+because its figure can move slightly when they go. A month with no answer is
+never kept, so it is answered as soon as its history arrives. The months are
+worked out a few minutes after a start, so the first load rarely waits for them.
+
+A kept month is given only while what it came from is as it was:
+
+- **The plans, the meters and the prices followed**, and what is read from
+  states rather than statistics: each price's unit, each daily charge's figure,
+  and whether each holiday calendar can answer. Those are not all known while
+  Home Assistant starts, and a month priced without them must not be kept as if
+  they had been. Any of them changing works every month out again. A device, a
+  bill or an installation cost changes none of them.
+- **Each meter's running total as the month opened and closed**, read at every
+  load. A correction in Developer Tools moves them, so it still shows at once.
+- **The statistics this integration writes itself.** Clearing a period,
+  resetting the totals and carrying history in each forget every month, once
+  the recorder has written what was queued.
+
+Three changes leave all of those as they were, and show only after a restart: a
+price's recorded history rewritten by something else, a past holiday added to
+the calendar, and energy moved from one hour to another of the same month.
+
+Keeping the months on disk was rejected. They would survive a restart, but so
+would anything those checks missed, and every release that prices differently
+would have to remember to drop them.

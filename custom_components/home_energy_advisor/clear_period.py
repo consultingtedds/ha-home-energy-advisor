@@ -67,6 +67,7 @@ from .const import (
     WHOLE_HOME_KEY,
 )
 from .cycle_meter import utility_meter_output_sensor
+from .finished_months import async_forget_once_written
 from .helper_ownership import helper_entry_id, helper_was_created
 from .schemas import vol
 
@@ -261,6 +262,7 @@ async def async_clear_period(
             {ATTR_ENTITY_ID: meter.output, "value": str(held - in_cycle)},
             blocking=True,
         )
+    await async_forget_once_written(hass)
     return removed
 
 

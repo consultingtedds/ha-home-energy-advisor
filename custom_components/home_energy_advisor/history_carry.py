@@ -52,6 +52,7 @@ from .const import (
     SERVICE_CARRY_IN_HISTORY,
 )
 from .current_plan import current_plan_of, provides_prices
+from .finished_months import async_forget_once_written
 from .plan_comparison import price_per_kwh
 from .price_sensors import (
     DAILY_CHARGE_COST,
@@ -124,8 +125,21 @@ async def async_carry(
     """Carry each source into its target, or this integration's own sensor.
 
     Answers how many hours were written for each. Refused where a source has
-    nothing to be written behind.
+    nothing to be written behind, and whatever was written before that still
+    has payback work its months out again.
     """
+    try:
+        return await _carried(hass, entry, sources, targets)
+    finally:
+        await async_forget_once_written(hass)
+
+
+async def _carried(
+    hass: HomeAssistant,
+    entry: ConfigEntry | None,
+    sources: Mapping[str, str],
+    targets: Mapping[str, str] | None,
+) -> dict[str, Any]:
     currency = str(entry.data.get(CONF_CURRENCY, DEFAULT_CURRENCY)) if entry else ""
     answer: dict[str, Any] = {}
     for key in _KEYS:

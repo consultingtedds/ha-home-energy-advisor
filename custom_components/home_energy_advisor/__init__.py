@@ -25,6 +25,7 @@ from . import (
     bill_check,
     clear_period,
     current_plan,
+    finished_months,
     history_carry,
     impossible_hours,
     payback,
@@ -140,6 +141,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HeaConfigEntry) -> bool:
     # An hour in a meter's statistics no home could use, raised as a Repair
     # that offers a correction: a few minutes after setup, then daily (ADR-0045).
     entry.async_on_unload(impossible_hours.async_start(hass, entry))
+    # Payback's finished months, ready before the card first asks (HEA-353).
+    entry.async_on_unload(payback.async_start(hass, entry))
     return True
 
 
@@ -338,6 +341,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HeaConfigEntry) -> None
     The accounting snapshot goes too, so a later reinstall starts from zero
     rather than inheriting the totals the household deleted.
     """
+    finished_months.async_remove(hass, entry)
     await AccountantStore(hass, entry.entry_id).async_remove()
     owned = (
         *entry.data.get(CONF_INTEGRAL_HELPERS, {}).values(),

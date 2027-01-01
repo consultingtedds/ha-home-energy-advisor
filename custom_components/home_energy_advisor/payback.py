@@ -9,8 +9,8 @@ card's chart. A month that cannot be worked out is named with the reason,
 rather than counted as saving nothing.
 
 Answered on demand for the card, as the plan comparison and the bill check
-are: every figure comes from the data as it stands, so a correction shows at
-once.
+are. A finished month is worked out once and kept while what it came from
+stays as it was (`finished_months`), so a correction still shows at once.
 """
 
 from __future__ import annotations
@@ -18,13 +18,15 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from homeassistant.components.websocket_api import async_register_command
 from homeassistant.components.websocket_api.decorators import (
     async_response,
     websocket_command,
 )
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -54,18 +56,27 @@ from .engine.payback import (
     payback,
     saving_windows,
 )
-from .plan_comparison import async_compare_plans
+from .finished_months import async_totals, finished_months_of
+from .plan_comparison import async_compare_plans, async_measured_from
 from .tariff_plans import plans_of
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from datetime import datetime
 
     from homeassistant.components.websocket_api.connection import ActiveConnection
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
     from homeassistant.core import HomeAssistant
 
+    from .finished_months import FinishedMonths, Month
+
 PAYBACK = f"{DOMAIN}/payback"
 _REGISTERED = f"{DOMAIN}_payback_registered"
+# Once prices and calendars have loaded, and ahead of the check for impossible
+# hours, which reads the same statistics.
+_FIRST_LOAD = timedelta(minutes=3)
+# The recorder writes a day's last hour after it ends, and a slow meter's later.
+_SETTLES = timedelta(days=1)
 
 
 class Unpriced(StrEnum):
@@ -74,6 +85,19 @@ class Unpriced(StrEnum):
     NO_PLAN = "no_plan"
     NO_DATA = "no_data"
     NOT_PRICED = "not_priced"
+
+
+class _WorkedOut(NamedTuple):
+    """A month's saving, or why it has none.
+
+    `hourly` is whether it was priced from hourly statistics alone. Home
+    Assistant drops the 5-minute ones after some days, and the month's figure
+    can move slightly when it does.
+    """
+
+    saving: MonthSaving
+    why: Unpriced | None = None
+    hourly: bool = False
 
 
 def installation_costs(entry: ConfigEntry) -> list[ConfigSubentry]:
@@ -124,11 +148,13 @@ async def async_payback(
     """Where the installation stands today, as the card lays it out."""
     installation = installation_of(entry)
     plan, current = _measured_against(entry)
-    months = [
-        await _month(hass, entry, first, last, plan=plan is not None)
-        for first, last in saving_windows(installation, today)
-    ]
-    result = payback(installation, [saving for saving, _ in months], today)
+    windows = saving_windows(installation, today)
+    months = (
+        await _months(hass, entry, windows, today)
+        if plan is not None
+        else [_unpriced(first, last, Unpriced.NO_PLAN) for first, last in windows]
+    )
+    result = payback(installation, [month.saving for month in months], today)
     return {
         "currency": entry.data.get(CONF_CURRENCY, DEFAULT_CURRENCY),
         "start": _iso(installation.start),
@@ -140,12 +166,12 @@ async def async_payback(
         ),
         "unpriced": [
             {
-                "first_day": saving.first_day.isoformat(),
-                "last_day": saving.last_day.isoformat(),
-                "why": why.value,
+                "first_day": month.saving.first_day.isoformat(),
+                "last_day": month.saving.last_day.isoformat(),
+                "why": month.why.value,
             }
-            for saving, why in months
-            if why is not None
+            for month in months
+            if month.why is not None
         ],
     }
 
@@ -180,12 +206,51 @@ def _measured_against(entry: ConfigEntry) -> tuple[str | None, bool]:
     return current, current is not None
 
 
+async def _months(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    windows: Sequence[Month],
+    today: date,
+) -> list[_WorkedOut]:
+    """Each month's saving, a finished one as it was kept where it still holds.
+
+    What the months came from is read before any is worked out, so a change
+    made meanwhile leaves them kept under what no longer matches.
+    """
+    kept = finished_months_of(hass, entry)
+    async with kept.working:
+        finished = {window for window in windows if window[1] + _SETTLES < today}
+        measured = await async_measured_from(hass, entry)
+        kept.begin(measured, await async_totals(hass, measured.meters, finished))
+        return [
+            await _finished_month(hass, entry, kept, window)
+            if window in finished
+            else await _month(hass, entry, *window)
+            for window in windows
+        ]
+
+
+async def _finished_month(
+    hass: HomeAssistant, entry: ConfigEntry, kept: FinishedMonths, window: Month
+) -> _WorkedOut:
+    """A finished month as it was kept, or worked out, and kept if it can be."""
+    saved = kept.saved(window)
+    if saved is not None:
+        return _WorkedOut(MonthSaving(*window, saved))
+    month = await _month(hass, entry, *window)
+    if month.hourly and month.saving.saved is not None:
+        kept.keep(window, month.saving.saved)
+    return month
+
+
+def _unpriced(first: date, last: date, why: Unpriced) -> _WorkedOut:
+    return _WorkedOut(MonthSaving(first, last, None), why)
+
+
 async def _month(
-    hass: HomeAssistant, entry: ConfigEntry, first: date, last: date, *, plan: bool
-) -> tuple[MonthSaving, Unpriced | None]:
+    hass: HomeAssistant, entry: ConfigEntry, first: date, last: date
+) -> _WorkedOut:
     """What the installation saved from `first` to `last`, or why it is unknown."""
-    if not plan:
-        return MonthSaving(first, last, None), Unpriced.NO_PLAN
     compared = await async_compare_plans(
         hass,
         entry,
@@ -193,11 +258,14 @@ async def _month(
         dt_util.start_of_local_day(last + timedelta(days=1)),
     )
     if not compared["hours"]:
-        return MonthSaving(first, last, None), Unpriced.NO_DATA
+        return _unpriced(first, last, Unpriced.NO_DATA)
     saved = compared.get("installation", {}).get("saved")
     if saved is None:
-        return MonthSaving(first, last, None), Unpriced.NOT_PRICED
-    return MonthSaving(first, last, Decimal(str(saved))), None
+        return _unpriced(first, last, Unpriced.NOT_PRICED)
+    return _WorkedOut(
+        MonthSaving(first, last, Decimal(str(saved))),
+        hourly=compared["five_minute_from"] is None,
+    )
 
 
 def _figures(result: Payback) -> dict[str, Any]:
@@ -233,6 +301,26 @@ def async_register(hass: HomeAssistant) -> None:
         return
     async_register_command(hass, _websocket_payback)
     hass.data[_REGISTERED] = True
+
+
+@callback
+def async_start(hass: HomeAssistant, entry: ConfigEntry) -> Callable[[], None]:
+    """Work payback out a few minutes after setup. Returns the cancel.
+
+    The finished months are kept in memory alone, so the first load after a
+    restart would otherwise wait for every one of them.
+    """
+
+    @callback
+    def work_out(_now: datetime) -> None:
+        if installation_costs(entry):
+            entry.async_create_background_task(
+                hass,
+                async_payback(hass, entry, dt_util.now().date()),
+                "work out payback's finished months",
+            )
+
+    return async_call_later(hass, _FIRST_LOAD, work_out)
 
 
 @websocket_command({"type": PAYBACK})
