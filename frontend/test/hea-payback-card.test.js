@@ -41,6 +41,30 @@ const PROJECTED = {
     ["2025-09-01", 780],
     ["2026-04-01", 1580],
   ],
+  projected_line: [
+    ["2026-04-01", 1580],
+    ["2026-09-01", 2083.01],
+    ["2026-09-01", 2263.01],
+    ["2028-07-19", 4700],
+  ],
+};
+
+/** The same installation once it has recovered more than it cost. */
+const PAID_BACK = {
+  ...PROJECTED,
+  recovered: 5000,
+  outlook: "paid_back",
+  payback_day: "2027-11-03",
+  projected_line: [],
+};
+
+/** And before there is a year of saving to go by. */
+const TOO_SOON = {
+  ...PROJECTED,
+  outlook: "too_soon",
+  payback_day: null,
+  projection_from: "2026-04-01",
+  projected_line: [],
 };
 
 const aHome = (payback = PROJECTED) =>
@@ -60,7 +84,10 @@ const day = (iso) => formatDate(new Date(`${iso}T00:00`), LOCALE);
 
 const figure = (card, key) =>
   card.shadowRoot.querySelector(`[data-figure="${key}"]`)?.textContent.trim();
-const outlook = (card) => card.shadowRoot.querySelector(".outlook")?.textContent.trim();
+const part = (card, selector) => card.shadowRoot.querySelector(selector)?.textContent.trim();
+const outlook = (card) => part(card, ".outlook");
+const barWidth = (card) => card.shadowRoot.querySelector(".bar > div")?.style.width;
+const at = (iso) => new Date(`${iso}T00:00`).getTime();
 const notes = (card) =>
   [...card.shadowRoot.querySelectorAll(".notes li")].map((note) => note.textContent.trim());
 const chartOf = (card) => card.shadowRoot.querySelector("ha-chart-base");
@@ -146,14 +173,7 @@ describe("the figures", () => {
 
   it("says by how much an installation paid for itself has gone beyond", async () => {
     // Given - recovered more than it cost
-    const card = mount(
-      aHome({
-        ...PROJECTED,
-        recovered: 5000,
-        outlook: "paid_back",
-        payback_day: "2027-11-03",
-      }),
-    );
+    const card = mount(aHome(PAID_BACK));
     await ready(card);
 
     // Then - the gain, never a negative amount still to recover
@@ -164,41 +184,93 @@ describe("the figures", () => {
 });
 
 describe("where it stands on paying for itself", () => {
-  it("gives the projected day, as an estimate", async () => {
+  it("leads with the month it is projected to, as an estimate", async () => {
     // Given / When
     const card = mount(aHome());
     await ready(card);
 
-    // Then
-    expect(outlook(card)).toBe(fill(LABELS.payback_projected, { day: day("2028-07-19") }));
+    // Then - 10 March 2025 to 19 July 2028 is 1227 days, 3.4 years
+    expect(part(card, ".lead .what")).toBe("Pays for itself around");
+    expect(part(card, ".lead .when")).toBe("July 2028");
+    expect(part(card, ".lead .after")).toBe("3.4 years after your first purchase");
     expect(text(card)).toContain(LABELS.payback_estimate);
   });
 
-  it("gives the day it paid for itself", async () => {
+  it("leads with the month it paid for itself", async () => {
     // Given / When
-    const card = mount(
-      aHome({ ...PROJECTED, recovered: 5000, outlook: "paid_back", payback_day: "2027-11-03" }),
-    );
+    const card = mount(aHome(PAID_BACK));
     await ready(card);
 
-    // Then - a day already passed is no estimate
-    expect(outlook(card)).toBe(fill(LABELS.payback_paid_back, { day: day("2027-11-03") }));
+    // Then - 10 March 2025 to 3 November 2027 is 968 days, 2.7 years, and a
+    // day already passed is no estimate
+    expect(part(card, ".lead .what")).toBe("Paid for itself in");
+    expect(part(card, ".lead .when")).toBe("November 2027");
+    expect(part(card, ".lead .after")).toBe("2.7 years after your first purchase");
     expect(text(card)).not.toContain(LABELS.payback_estimate);
   });
 
-  it("says when a projection becomes possible, before a year has gone by", async () => {
+  it("shows how much is recovered, as a share and a bar", async () => {
     // Given / When
+    const card = mount(aHome());
+    await ready(card);
+
+    // Then - 1580 of 4700 is 33.6%, never rounded up to more than it is
+    expect(part(card, ".share")).toContain("33% recovered");
+    expect(part(card, ".share")).toContain("€1,580.00 of €4,700.00");
+    expect(Number.parseFloat(barWidth(card))).toBeCloseTo(33.617, 3);
+  });
+
+  it("does not claim the whole cost is recovered a little before it is", async () => {
+    // Given - 4690 of 4700 is 99.8%
+    const card = mount(aHome({ ...PROJECTED, recovered: 4690 }));
+    await ready(card);
+
+    // Then
+    expect(part(card, ".share")).toContain("99% recovered");
+  });
+
+  it("fills the bar and no further once more than the cost is recovered", async () => {
+    // Given - 5000 of 4700 is 106.4%
+    const card = mount(aHome(PAID_BACK));
+    await ready(card);
+
+    // Then
+    expect(part(card, ".share")).toContain("106% recovered");
+    expect(barWidth(card)).toBe("100%");
+  });
+
+  it("leaves the bar empty where the installation has lost money", async () => {
+    // Given
     const card = mount(
-      aHome({
-        ...PROJECTED,
-        outlook: "too_soon",
-        payback_day: null,
-        projection_from: "2026-04-01",
-      }),
+      aHome({ ...PROJECTED, recovered: -47, outlook: "not_on_course", payback_day: null, projected_line: [] }),
     );
     await ready(card);
 
     // Then
+    expect(part(card, ".lead .when")).toBe("-1%");
+    expect(barWidth(card)).toBe("0%");
+  });
+
+  it("gives no share where grants covered the whole cost", async () => {
+    // Given - nothing spent in the end, so nothing to take a share of
+    const card = mount(
+      aHome({ ...PAID_BACK, spent: 0, payback_day: null }),
+    );
+    await ready(card);
+
+    // Then
+    expect(card.shadowRoot.querySelector(".lead")).toBeNull();
+    expect(figure(card, "remaining")).toBe(money(5000));
+  });
+
+  it("leads with the share, and says when a date comes, before a year has gone by", async () => {
+    // Given / When
+    const card = mount(aHome(TOO_SOON));
+    await ready(card);
+
+    // Then
+    expect(part(card, ".lead .when")).toBe("33%");
+    expect(part(card, ".lead .after")).toBe("recovered so far");
     expect(outlook(card)).toBe(fill(LABELS.payback_too_soon, { day: day("2026-04-01") }));
   });
 
@@ -304,6 +376,124 @@ describe("the chart", () => {
     expect(seriesOf(card, "recovered").data[0]).toEqual([
       new Date("2025-03-10T00:00").getTime(),
       0,
+    ]);
+  });
+
+  it("carries both lines on, dashed, to where they meet", async () => {
+    // Given / When
+    const card = mount(aHome());
+    await ready(card);
+
+    // Then - recovered as the integration projects it, a rebate's step included
+    const recovered = seriesOf(card, "recovered_ahead");
+    expect(recovered.lineStyle.type).toBe("dashed");
+    expect(recovered.data).toEqual([
+      [at("2026-04-01"), 1580],
+      [at("2026-09-01"), 2083.01],
+      [at("2026-09-01"), 2263.01],
+      [at("2028-07-19"), 4700],
+    ]);
+    const spent = seriesOf(card, "spent_ahead");
+    expect(spent.lineStyle.type).toBe("dashed");
+    expect(spent.data).toEqual([
+      [at("2026-04-01"), 4700],
+      [at("2028-07-19"), 4700],
+    ]);
+  });
+
+  it("marks today, and the month the lines meet", async () => {
+    // Given / When
+    const card = mount(aHome());
+    await ready(card);
+
+    // Then
+    const [foot, head] = seriesOf(card, "today").data;
+    expect([foot.value[0], head.value[0]]).toEqual([at("2026-04-01"), at("2026-04-01")]);
+    expect(head.label.formatter).toBe("Today");
+    const [meeting] = seriesOf(card, "meeting").data;
+    expect(meeting.value).toEqual([at("2028-07-19"), 4700]);
+    expect(meeting.label.formatter).toBe("Jul 2028");
+  });
+
+  it("names today at the foot of its line when the meeting is close by", async () => {
+    // Given - three years in, a month to go, where the two names would collide
+    const card = mount(
+      aHome({
+        ...PROJECTED,
+        payback_day: "2028-07-19",
+        projected_line: [
+          ["2028-06-19", 4600],
+          ["2028-07-19", 4700],
+        ],
+      }),
+    );
+    await ready(card);
+
+    // Then
+    const [foot, head] = seriesOf(card, "today").data;
+    expect(foot.label.formatter).toBe("Today");
+    expect(head.label).toBeUndefined();
+    // and the line stops at spent, under the month's name rather than through it
+    expect(head.value[1]).toBe(4700);
+  });
+
+  it("draws nothing ahead where there is no date", async () => {
+    // Given / When
+    const card = mount(aHome(TOO_SOON));
+    await ready(card);
+
+    // Then
+    expect(chartOf(card).data.map((series) => series.id)).toEqual(["spent", "recovered"]);
+  });
+
+  it("names a January by its year, and other ticks by month or day", async () => {
+    // Given / When
+    const card = mount(aHome());
+    await ready(card);
+
+    // Then - the day first, as this British household writes it
+    const { formatter } = chartOf(card).options.xAxis.axisLabel;
+    expect(formatter(at("2027-01-01"))).toBe("{year|2027}");
+    expect(formatter(at("2027-04-01"))).toBe("Apr");
+    expect(formatter(at("2027-04-15"))).toBe("15 Apr");
+  });
+
+  it("names each total once on the day the lines turn dashed", async () => {
+    // Given - both of a total's lines, and the markers, have a point today
+    const card = mount(aHome());
+    await ready(card);
+    const hover = (seriesId, seriesName, total) => ({
+      seriesId,
+      seriesName,
+      color: "#000",
+      value: [at("2026-09-01"), total],
+    });
+
+    // When
+    const box = chartOf(card).options.tooltip.formatter([
+      hover("spent", "Spent", 4700),
+      hover("spent_ahead", "Spent", 4700),
+      hover("recovered_ahead", "Recovered", 2083.01),
+      hover("recovered_ahead", "Recovered", 2263.01),
+      hover("today", "Today", 0),
+    ]);
+
+    // Then - and a rebate's day gives the total once it is paid
+    expect(box.textContent.match(/Spent/g)).toHaveLength(1);
+    expect(box.textContent.match(/Recovered/g)).toHaveLength(1);
+    expect(box.textContent).toContain("€2,263.01");
+    expect(box.textContent).not.toContain("Today");
+  });
+
+  it("hides a total's dashed line with it", async () => {
+    // Given / When
+    const card = mount(aHome());
+    await ready(card);
+
+    // Then - and the meeting point goes with recovered
+    expect(chartOf(card).options.legend.data.map((entry) => entry.secondaryIds)).toEqual([
+      ["spent_ahead"],
+      ["recovered_ahead", "meeting"],
     ]);
   });
 

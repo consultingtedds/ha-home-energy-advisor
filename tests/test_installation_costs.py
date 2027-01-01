@@ -258,6 +258,8 @@ async def test_the_saving_is_the_comparison_s_for_the_same_days(
     assert result["projection_from"] == year_on.isoformat()
     assert result["spent_line"] == [[_DAY.isoformat(), pytest.approx(5400.0)]]
     assert result["recovered_line"] == [[_TOMORROW.isoformat(), pytest.approx(saved)]]
+    # with nothing projected before then
+    assert result["projected_line"] == []
 
 
 async def test_a_month_before_the_statistics_says_there_were_none(

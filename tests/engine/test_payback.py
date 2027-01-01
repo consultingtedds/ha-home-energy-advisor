@@ -231,6 +231,70 @@ def test_rebates_still_to_come_bring_the_date_forward() -> None:
     assert result.payback_day == date(2028, 7, 19)
 
 
+def test_the_projected_line_climbs_from_today_to_the_day_it_pays_back() -> None:
+    # Given - 4700 spent and 1400 recovered, with no rebate to come
+    installation = Installation(costs=(PANELS,), grants=(REGIONAL_GRANT,))
+    today = date(2026, 4, 1)
+    savings = _months(date(2025, 3, 10), today, Decimal("100.00"))
+
+    # When
+    result = payback(installation, savings, today)
+
+    # Then
+    assert result.projected_line == (
+        (date(2026, 4, 1), Decimal("1400.00")),
+        (date(2028, 12, 30), Decimal("4700.00")),
+    )
+
+
+def test_the_projected_line_steps_up_at_each_rebate_to_come() -> None:
+    # Given - 1580 recovered, and 180.00 to come in September 2026 and 2027
+    installation = Installation(
+        costs=(PANELS,), grants=(REGIONAL_GRANT,), rebates=(TAX_REBATE,)
+    )
+    today = date(2026, 4, 1)
+    savings = _months(date(2025, 3, 10), today, Decimal("100.00"))
+
+    # When
+    result = payback(installation, savings, today)
+
+    # Then - 1200 over 365 days is 503.01 in the 153 days to September, and
+    # 1200 in the year after it
+    line = [(day, round(total, 2)) for day, total in result.projected_line]
+    assert line == [
+        (date(2026, 4, 1), Decimal("1580.00")),
+        (date(2026, 9, 1), Decimal("2083.01")),
+        (date(2026, 9, 1), Decimal("2263.01")),
+        (date(2027, 9, 1), Decimal("3463.01")),
+        (date(2027, 9, 1), Decimal("3643.01")),
+        (date(2028, 7, 19), Decimal("4700.00")),
+    ]
+
+
+def test_the_projected_line_can_end_on_a_rebate() -> None:
+    # Given - a year that saved nothing, and rebates that cover the cost alone
+    installation = Installation(
+        costs=(Spending(date(2025, 3, 10), Decimal("500.00")),),
+        rebates=(TAX_REBATE,),
+    )
+    today = date(2026, 4, 1)
+    savings = _months(date(2025, 3, 10), today, Decimal("0.00"))
+
+    # When
+    result = payback(installation, savings, today)
+
+    # Then - the third payment takes 360.00 past the 500.00 spent
+    assert result.outlook is Outlook.PROJECTED
+    assert result.payback_day == date(2027, 9, 1)
+    assert result.projected_line == (
+        (date(2026, 4, 1), Decimal("180.00")),
+        (date(2026, 9, 1), Decimal("180.00")),
+        (date(2026, 9, 1), Decimal("360.00")),
+        (date(2027, 9, 1), Decimal("360.00")),
+        (date(2027, 9, 1), Decimal("540.00")),
+    )
+
+
 def test_a_month_not_worked_out_in_the_year_holds_the_projection() -> None:
     # Given - one month of the last twelve could not be worked out
     installation = Installation(costs=(PANELS,))
@@ -257,6 +321,7 @@ def test_an_installation_saving_nothing_is_not_on_course() -> None:
     # Then
     assert result.outlook is Outlook.NOT_ON_COURSE
     assert result.payback_day is None
+    assert result.projected_line == ()
 
 
 def test_paid_back_names_the_day_recovered_reached_spent() -> None:

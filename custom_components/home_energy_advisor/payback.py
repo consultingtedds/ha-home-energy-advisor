@@ -201,7 +201,7 @@ async def _month(
 
 
 def _figures(result: Payback) -> dict[str, Any]:
-    """The totals, the outlook, and the two lines the chart draws."""
+    """The totals, the outlook, and the lines the chart draws."""
     return {
         "spent": float(result.spent),
         "recovered": float(result.recovered),
@@ -216,6 +216,9 @@ def _figures(result: Payback) -> dict[str, Any]:
         ],
         "recovered_line": [
             [day.isoformat(), float(total)] for day, total in result.recovered_line
+        ],
+        "projected_line": [
+            [day.isoformat(), float(total)] for day, total in result.projected_line
         ],
     }
 

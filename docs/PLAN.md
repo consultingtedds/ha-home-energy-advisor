@@ -1363,8 +1363,9 @@ after 1.0". A part is built only when a household needs it.
   month by month from what the installation cost (ADR-0050). HEA-340 (a late
   battery discharge priced as if reported live, discussion 69) shipped with it.
   HEA-341 (1.15.0) measures the saving against the current plan
-  unless another is ticked, so payback works without marking a plan. HEA-305
-  (the generation's and battery's shares) is parked.
+  unless another is ticked, so payback works without marking a plan. HEA-351 has
+  the payback card lead with the month it pays for itself, and carries its chart
+  on to that month. HEA-305 (the generation's and battery's shares) is parked.
 - **Epic 15 - Checking against the bill (HEA-325).** HEA-298 (prices and meters
   against a bill) is done: HEA-334 and HEA-335 (enter a bill and see it checked,
   ADR-0049) in 1.12.0, HEA-336 (every bill checked, side by side) in 1.13.0.

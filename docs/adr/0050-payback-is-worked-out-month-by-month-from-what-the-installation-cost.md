@@ -114,3 +114,17 @@ This applies to the plan comparison's installation saving (HEA-306) and to
 payback alike, so the two never disagree. Each says which plan it measured
 against, and whether it was the current one. Payback now asks for a plan only
 where the home has no current plan at all.
+
+## Amendment, 2027-01-01: the projection is a line, and is shown to the month
+
+From HEA-351. The engine returns the projection as a line from today's recovered
+total to the day it reaches what was spent, with a step at each rebate payment
+still to come. The projected day is that line's last, so the chart and the date
+cannot disagree. Spent is held level beyond today, because a cost still to come
+is one nobody has entered.
+
+The card names the month rather than the day, since a day claims more than an
+estimate can know. It counts the years from the first cost, which is where
+payback has always started, so a battery bought later lengthens the wait rather
+than restarting the count. When there is no date, it leads with the share
+recovered and says why.

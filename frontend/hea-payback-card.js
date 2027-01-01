@@ -4,11 +4,11 @@
  * The integration works it out from what the household entered, a cost, a
  * grant or a rebate at a time, and from what the installation saved each month
  * against the current plan, or the plan marked as the one it would be on
- * without it (HEA-341). This card
- * shows spent, recovered and what is left, what recovered is made of, where
- * the installation stands on paying for itself, and a chart of the two totals
- * over its life, so a battery bought later shows as a step that starts the
- * climb again.
+ * without it (HEA-341). This card leads with when it pays for itself, or with
+ * how much is recovered while there is no date, then shows spent, recovered and
+ * what is left, what recovered is made of, and a chart of the two totals over
+ * its life, so a battery bought later shows as a step that starts the climb
+ * again. Where there is a projected date, the chart carries on to it, dashed.
  *
  * Read-only. Costs are added and corrected where they live, in the
  * integration's own settings, because a card cannot robustly open those
@@ -27,7 +27,10 @@ import {
   formatAxisMoney,
   formatDate,
   formatMoney,
+  formatMonth,
+  formatPercent,
   formatPeriod,
+  formatYears,
 } from "./hea-format.js";
 import { fill, loadLabels } from "./hea-labels.js";
 import { tooltipHeading, tooltipKeyedRow } from "./hea-tooltip.js";
@@ -44,10 +47,30 @@ const SERIES = {
 /** A day as the integration names it, at the household's local midnight. */
 const dayOf = (iso) => new Date(`${iso}T00:00`);
 
-/** Where it stands, by the outlook the integration gives. */
-const OUTLOOK = {
+/** A line from the integration, as the chart takes its points. */
+const pointsOf = (line) => line.map(([day, total]) => [dayOf(day).getTime(), total]);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const YEAR_MS = 365.25 * DAY_MS;
+
+/** Past this many years, the time axis is marked by the year alone. */
+const YEARS_MARKED_BY_MONTH = 3;
+
+/** What the chart draws beside the two lines: markers, never a total. */
+const TODAY = "today";
+const MEETING = "meeting";
+
+/** The id of a line's dashed part, beyond today. */
+const aheadOf = (series) => `${series.id}_ahead`;
+
+/** What introduces the day it pays for itself, by the outlook it goes with. */
+const DATED = {
   paid_back: "payback_paid_back",
   projected: "payback_projected",
+};
+
+/** Why there is no such day, by the outlook the integration gives. */
+const UNDATED = {
   not_on_course: "payback_not_on_course",
   too_soon: "payback_too_soon",
   unpriced: "payback_unpriced_year",
@@ -64,6 +87,35 @@ class HeaPaybackCard extends HeaChartCard {
   static titleKey = "title_payback";
 
   static cardStyle = `${HeaChartCard.cardStyle}
+    .lead { margin-bottom: var(--hea-space-l); }
+    .lead .what, .lead .after, .share .of { color: var(--secondary-text-color); }
+    .lead .answer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--hea-space-m);
+    }
+    .lead .when { font-size: 2em; font-weight: 500; line-height: 1.25; }
+    .bar {
+      height: 8px;
+      margin: var(--hea-space-m) 0 var(--hea-space-s);
+      border-radius: 4px;
+      overflow: hidden;
+      background: color-mix(in srgb, var(${SAVED.variable}, ${SAVED.fallback}) 20%, transparent);
+    }
+    .bar > div {
+      height: 100%;
+      border-radius: 4px;
+      background: var(${SAVED.variable}, ${SAVED.fallback});
+    }
+    .share {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: var(--hea-space-m);
+      font-size: 0.9em;
+    }
+    .share .of { margin-left: auto; }
     .figures { display: flex; flex-direction: column; gap: var(--hea-space-s); }
     .line {
       display: flex;
@@ -81,7 +133,7 @@ class HeaPaybackCard extends HeaChartCard {
       font-weight: 500;
     }
     .remaining .value { font-size: 1.4em; }
-    .outlook { margin: var(--hea-space-m) 0 0; }
+    .outlook { margin: var(--hea-space-s) 0 0; }
     .notes {
       margin: var(--hea-space-m) 0 0;
       padding-left: var(--hea-space-l);
@@ -91,9 +143,9 @@ class HeaPaybackCard extends HeaChartCard {
     ha-chart-base { margin-top: var(--hea-space-m); }
   `;
 
-  /** The figures, a sentence or two, and a chart. */
+  /** The date, the figures, and a chart. */
   getCardSize() {
-    return 9;
+    return 10;
   }
 
   /**
@@ -141,8 +193,8 @@ class HeaPaybackCard extends HeaChartCard {
     if (!this._payback) return "";
     const money = this._money(locale);
     return `
+      ${this._lead(money)}
       ${this._figures(money)}
-      <p class="outlook">${escapeText(this._outlook(money))}</p>
       ${this._estimate()}
       ${this._noteList(this._unpricedNotes(money))}
       ${super._body(locale)}`;
@@ -151,6 +203,69 @@ class HeaPaybackCard extends HeaChartCard {
   /** The household's currency, which is the integration's to say. */
   _money(locale) {
     return { ...locale, currency: this._payback?.currency ?? locale.currency };
+  }
+
+  /**
+   * When it pays for itself, and how much of the cost is recovered.
+   *
+   * Nothing where grants covered the whole cost: there is no share of nothing.
+   */
+  _lead(money) {
+    const { spent, recovered, outlook, payback_day: day } = this._payback;
+    if (spent <= 0) return "";
+    const labels = this._labels;
+    const share = recovered / spent;
+    // Rounded down, so the whole cost is never said to be recovered early.
+    const percent = formatPercent(Math.floor(share * 100) / 100, money);
+    const dated = Boolean(day && DATED[outlook]);
+    // Said here only beside a date: without one, the share is what leads.
+    const beside = dated ? fill(labels.payback_share, { share: percent }) : "";
+    const filled = Math.min(100, Math.max(0, share * 100));
+    const of = fill(labels.payback_of, {
+      recovered: formatMoney(recovered, money),
+      spent: formatMoney(spent, money),
+    });
+    return `
+      <div class="lead">
+        ${dated ? this._dated(money) : this._undated(percent, money)}
+        <div class="bar" aria-hidden="true"><div style="width: ${filled}%"></div></div>
+        <div class="share">
+          <span>${escapeText(beside)}</span>
+          <span class="of">${escapeText(of)}</span>
+        </div>
+      </div>`;
+  }
+
+  /** The month it pays for itself, and how long after the first purchase. */
+  _dated(money) {
+    const { start, outlook, payback_day: payback } = this._payback;
+    const day = dayOf(payback);
+    const years = formatYears((day - dayOf(start)) / YEAR_MS, money);
+    return `
+      <div class="what">${escapeText(this._labels[DATED[outlook]])}</div>
+      ${this._answer(formatMonth(day, money), fill(this._labels.payback_after, { years }))}`;
+  }
+
+  /** How much is recovered, and why there is no date. */
+  _undated(percent, money) {
+    const why = this._whyUndated(money);
+    const answer = this._answer(percent, this._labels.payback_so_far);
+    return why ? `${answer}<p class="outlook">${escapeText(why)}</p>` : answer;
+  }
+
+  _answer(when, after) {
+    return `
+      <div class="answer">
+        <span class="when">${escapeText(when)}</span>
+        <span class="after">${escapeText(after)}</span>
+      </div>`;
+  }
+
+  _whyUndated(money) {
+    const { outlook, projection_from: from } = this._payback;
+    return fill(this._labels[UNDATED[outlook]] ?? "", {
+      day: from ? formatDate(dayOf(from), money) : "",
+    });
   }
 
   _figures(money) {
@@ -199,14 +314,6 @@ class HeaPaybackCard extends HeaChartCard {
         <span class="label">${escapeText(label)}</span>
         <span class="value" data-figure="${key}">${formatMoney(value, money)}</span>
       </div>`;
-  }
-
-  /** Where the installation stands on paying for itself, in a sentence. */
-  _outlook(money) {
-    const { outlook, payback_day: payback, projection_from: from } = this._payback;
-    const template = this._labels[OUTLOOK[outlook]] ?? "";
-    const day = payback ?? from;
-    return fill(template, { day: day ? formatDate(dayOf(day), money) : "" });
   }
 
   /** What a projected day rests on, said only beside one. */
@@ -260,13 +367,111 @@ class HeaPaybackCard extends HeaChartCard {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const start = dayOf(payback.start).getTime();
-    const points = (line) => line.map(([day, total]) => [dayOf(day).getTime(), total]);
-    const recovered = points(payback.recovered_line);
+    const recovered = pointsOf(payback.recovered_line);
     const fromNothing = recovered.length && recovered[0][0] <= start ? [] : [[start, 0]];
     return [
-      this._lineSeries(SERIES.spent, points(payback.spent_line), today),
+      this._lineSeries(SERIES.spent, pointsOf(payback.spent_line), today),
       this._lineSeries(SERIES.recovered, [...fromNothing, ...recovered], today),
+      ...this._aheadSeries(),
     ];
+  }
+
+  /**
+   * Both lines carried on to the day they meet, with today and that day marked.
+   *
+   * Nothing where there is no projected day. Spent holds level, because a cost
+   * still to come is one nobody has entered.
+   */
+  _aheadSeries() {
+    const ahead = pointsOf(this._payback.projected_line ?? []);
+    if (!ahead.length) return [];
+    const { spent } = this._payback;
+    const [today] = ahead[0];
+    const [meeting] = ahead.at(-1);
+    return [
+      this._dashedSeries(SERIES.spent, [
+        [today, spent],
+        [meeting, spent],
+      ]),
+      this._dashedSeries(SERIES.recovered, ahead),
+      this._todaySeries(today, meeting),
+      this._meetingSeries(meeting),
+    ];
+  }
+
+  _dashedSeries(series, data) {
+    return {
+      id: aheadOf(series),
+      name: this._labels[series.name],
+      type: "line",
+      symbol: "none",
+      lineStyle: { width: 2, type: "dashed" },
+      itemStyle: { color: this._colour(series) },
+      data,
+    };
+  }
+
+  /**
+   * A dotted line through today, named at its head.
+   *
+   * At its foot instead when the lines meet soon after, and no higher than
+   * spent: the meeting is named just above that, and the two would overlap.
+   */
+  _todaySeries(today, meeting) {
+    const { spent } = this._payback;
+    const start = dayOf(this._payback.start).getTime();
+    const color = this._colour({ variable: "--secondary-text-color", fallback: "#727272" });
+    const crowded = (today - start) / (meeting - start) > 0.6;
+    const label = {
+      show: true,
+      formatter: this._labels.payback_today,
+      position: crowded ? "left" : "right",
+      offset: crowded ? [0, -10] : [0, 0],
+      color,
+      fontSize: 12,
+    };
+    return {
+      id: TODAY,
+      name: this._labels.payback_today,
+      type: "line",
+      symbol: "circle",
+      symbolSize: 1,
+      silent: true,
+      lineStyle: { width: 1, type: "dotted", color },
+      itemStyle: { color },
+      data: [
+        { value: [today, 0], ...(crowded ? { label } : {}) },
+        crowded ? { value: [today, spent] } : { value: [today, spent * 1.1], label },
+      ],
+    };
+  }
+
+  /** The point where recovered reaches spent, with its month. */
+  _meetingSeries(meeting) {
+    return {
+      id: MEETING,
+      name: this._labels.payback_projected,
+      type: "line",
+      symbol: "circle",
+      symbolSize: 11,
+      silent: true,
+      itemStyle: { color: this._colour(SERIES.recovered) },
+      data: [
+        {
+          value: [meeting, this._payback.spent],
+          label: {
+            show: true,
+            formatter: formatMonth(new Date(meeting), this._chartLocale(), "short"),
+            position: "top",
+            align: "right",
+            distance: 8,
+            color: this._colour({ variable: "--primary-text-color", fallback: "#212121" }),
+            fontSize: 12,
+            fontWeight: 500,
+          },
+        },
+      ],
+    };
   }
 
   _lineSeries(series, data, today) {
@@ -284,10 +489,41 @@ class HeaPaybackCard extends HeaChartCard {
     };
   }
 
+  /**
+   * From the first purchase to the day the lines meet, or to today.
+   *
+   * A January is named by its year, since payback runs over years and a month
+   * alone does not say which.
+   */
+  _timeAxis({ language }) {
+    const min = dayOf(this._payback.start).getTime();
+    const ahead = pointsOf(this._payback.projected_line ?? []);
+    const last = ahead.length ? ahead.at(-1)[0] : Date.now();
+    const byYear = last - min > YEARS_MARKED_BY_MONTH * YEAR_MS;
+    const named = (date, options) => new Intl.DateTimeFormat(language, options).format(date);
+    return {
+      type: "time",
+      min,
+      // A little past the end, so the meeting point is not cut in half.
+      max: last + (last - min) * 0.03,
+      ...(byYear ? { minInterval: 365 * DAY_MS } : {}),
+      axisLabel: {
+        hideOverlap: true,
+        rich: { year: { fontWeight: "bold" } },
+        formatter: (value) => {
+          const date = new Date(value);
+          if (date.getDate() !== 1) return named(date, { month: "short", day: "numeric" });
+          if (date.getMonth() !== 0) return named(date, { month: "short" });
+          return `{year|${date.getFullYear()}}`;
+        },
+      },
+    };
+  }
+
   _options(locale) {
     const money = this._money(locale);
     return {
-      xAxis: { type: "time" },
+      xAxis: this._timeAxis(locale),
       // Home Assistant's own grid, as the cost-over-time chart uses.
       grid: { top: 15, bottom: 0, left: 1, right: 1, containLabel: true },
       yAxis: {
@@ -311,6 +547,7 @@ class HeaPaybackCard extends HeaChartCard {
         type: "custom",
         data: [SERIES.spent, SERIES.recovered].map((series) => ({
           id: series.id,
+          secondaryIds: [aheadOf(series), ...(series === SERIES.recovered ? [MEETING] : [])],
           name: this._labels[series.name],
           itemStyle: { color: this._colour(series) },
         })),
@@ -318,10 +555,21 @@ class HeaPaybackCard extends HeaChartCard {
     };
   }
 
-  /** The day hovered, and both totals on it. */
+  /**
+   * The day hovered, and both totals on it.
+   *
+   * Each total once, by its last point on the day: the solid and dashed lines
+   * both have one today, and a rebate still to come has one before it is paid
+   * and one after.
+   */
   _tooltipFor(params, money) {
-    const hovered = Array.isArray(params) ? params : [params];
-    if (!hovered.length) return undefined;
+    const totals = new Map();
+    for (const param of Array.isArray(params) ? params : [params]) {
+      if (param.seriesId === TODAY || param.seriesId === MEETING) continue;
+      totals.set(param.seriesName, param);
+    }
+    if (!totals.size) return undefined;
+    const hovered = [...totals.values()];
     const box = document.createElement("div");
     box.append(tooltipHeading(formatDate(new Date(hovered[0].value[0]), money)));
     for (const param of hovered) {

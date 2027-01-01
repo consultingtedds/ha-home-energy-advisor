@@ -113,8 +113,10 @@ class Payback:
 
     `payback_day` is the day recovered reached spent where it has, or the day
     it is projected to. `projection_from` is the first day a projection can be
-    made, while there is not yet a year to go by. `unpriced` names the months
-    whose saving could not be worked out, by their first day.
+    made, while there is not yet a year to go by. `projected_line` carries
+    recovered on from today to a projected `payback_day`, with two points on a
+    day a rebate is paid: before the payment, and after it. `unpriced` names the
+    months whose saving could not be worked out, by their first day.
     """
 
     spent: Decimal
@@ -126,12 +128,23 @@ class Payback:
     outlook: Outlook
     payback_day: date | None = None
     projection_from: date | None = None
+    projected_line: tuple[tuple[date, Decimal], ...] = ()
     unpriced: tuple[date, ...] = field(default=())
 
     @property
     def recovered(self) -> Decimal:
         """Everything recovered to date."""
         return self.typed + self.saved + self.rebates_paid
+
+
+@dataclass(frozen=True)
+class _Standing:
+    """The outlook, and the days and line that go with it."""
+
+    outlook: Outlook
+    payback_day: date | None = None
+    projection_from: date | None = None
+    projected_line: tuple[tuple[date, Decimal], ...] = ()
 
 
 def saving_windows(installation: Installation, today: date) -> list[tuple[date, date]]:
@@ -173,8 +186,8 @@ def payback(
     typed = installation.recovered.amount if installation.recovered else Decimal(0)
     saved = sum((m.saved for m in savings if m.saved is not None), Decimal(0))
     unpriced = tuple(m.first_day for m in savings if m.saved is None)
-    outlook, day, projection_from = _outlook(
-        installation, savings, today, spent - recovered, (spent_line, recovered_line)
+    standing = _standing(
+        installation, savings, today, (spent, recovered), (spent_line, recovered_line)
     )
     return Payback(
         spent=spent,
@@ -183,9 +196,10 @@ def payback(
         rebates_paid=recovered - typed - saved,
         spent_line=spent_line,
         recovered_line=recovered_line,
-        outlook=outlook,
-        payback_day=day,
-        projection_from=projection_from,
+        outlook=standing.outlook,
+        payback_day=standing.payback_day,
+        projection_from=standing.projection_from,
+        projected_line=standing.projected_line,
         unpriced=unpriced,
     )
 
@@ -236,28 +250,31 @@ def _running(
     return tuple(totals.items())
 
 
-def _outlook(
+def _standing(
     installation: Installation,
     savings: Sequence[MonthSaving],
     today: date,
-    remaining: Decimal,
+    totals: tuple[Decimal, Decimal],
     lines: tuple[tuple[tuple[date, Decimal], ...], tuple[tuple[date, Decimal], ...]],
-) -> tuple[Outlook, date | None, date | None]:
-    """The outlook, its day, and the day a projection becomes possible."""
-    if remaining <= 0 and lines[0]:
-        return Outlook.PAID_BACK, _day_reached(*lines), None
+) -> _Standing:
+    """Where it stands, from spent and recovered as totals and as lines."""
+    spent, recovered = totals
+    if recovered >= spent and lines[0]:
+        return _Standing(Outlook.PAID_BACK, payback_day=_day_reached(*lines))
     year = _last_whole_year(savings, today)
     if year is None:
-        return Outlook.TOO_SOON, None, _projection_from(installation)
+        return _Standing(
+            Outlook.TOO_SOON, projection_from=_projection_from(installation)
+        )
     if any(m.saved is None for m in year):
-        return Outlook.UNPRICED, None, None
+        return _Standing(Outlook.UNPRICED)
     days = sum((m.last_day - m.first_day).days + 1 for m in year)
     rate = sum((m.saved or Decimal(0) for m in year), Decimal(0)) / days
     future = [p for p in _payments(installation.rebates) if p[0] > today]
-    day = _projected_day(remaining, rate, today, future)
-    if day is None:
-        return Outlook.NOT_ON_COURSE, None, None
-    return Outlook.PROJECTED, day, None
+    line = _projected_line(spent, (today, recovered), rate, future)
+    if not line:
+        return _Standing(Outlook.NOT_ON_COURSE)
+    return _Standing(Outlook.PROJECTED, payback_day=line[-1][0], projected_line=line)
 
 
 def _day_reached(
@@ -310,23 +327,29 @@ def _projection_from(installation: Installation) -> date | None:
     return _years_after(first, 1)
 
 
-def _projected_day(
-    remaining: Decimal,
+def _projected_line(
+    spent: Decimal,
+    start: tuple[date, Decimal],
     rate: Decimal,
-    today: date,
     payments: Sequence[tuple[date, Decimal]],
-) -> date | None:
-    """The day saving at `rate` a day, and the payments to come, cover `remaining`."""
-    since = today
+) -> tuple[tuple[date, Decimal], ...]:
+    """Recovered from `start` to the day it covers `spent`, or nothing if never.
+
+    It grows by `rate` a day, and by each payment to come on its day.
+    """
+    line = [start]
+    since, recovered = start
     for day, amount in sorted(payments):
-        reached = _day_saved(remaining, rate, since)
+        reached = _day_saved(spent - recovered, rate, since)
         if reached is not None and reached <= day:
-            return reached
-        remaining -= rate * (day - since).days + amount
-        since = day
-        if remaining <= 0:
-            return day
-    return _day_saved(remaining, rate, since)
+            return (*line, (reached, spent))
+        before = recovered + rate * (day - since).days
+        since, recovered = day, before + amount
+        line += [(day, before), (day, recovered)]
+        if recovered >= spent:
+            return tuple(line)
+    reached = _day_saved(spent - recovered, rate, since)
+    return (*line, (reached, spent)) if reached is not None else ()
 
 
 def _day_saved(remaining: Decimal, rate: Decimal, since: date) -> date | None:

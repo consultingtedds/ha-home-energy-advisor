@@ -349,11 +349,17 @@ export const DEFAULTS = Object.freeze({
     "What it saved is measured against your current plan, buying everything " +
     "from the grid. If you would be on another plan without your installation, " +
     "mark it in that plan's settings.",
-  payback_paid_back: "It paid for itself on {day}.",
-  payback_projected: "At the last 12 months' saving, it pays for itself around {day}.",
+  payback_paid_back: "Paid for itself in",
+  payback_projected: "Pays for itself around",
+  payback_after: "{years} after your first purchase",
+  payback_so_far: "recovered so far",
+  payback_share: "{share} recovered",
+  payback_of: "{recovered} of {spent}",
+  payback_today: "Today",
   payback_estimate:
-    "An estimate from your own figures, counting rebates still to come on their " +
-    "days. It knows nothing of price changes, wear or repairs to come.",
+    "An estimate: the last 12 months' saving carried on, counting rebates still " +
+    "to come on their days. It knows nothing of price changes, wear or repairs " +
+    "to come.",
   payback_not_on_course:
     "At the last 12 months' saving, it is not on course to pay for itself.",
   payback_too_soon:

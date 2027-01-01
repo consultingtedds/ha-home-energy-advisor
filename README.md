@@ -715,9 +715,11 @@ measured against that one instead (see
 [Comparing tariff plans](#comparing-tariff-plans)). Leaving it unticked keeps
 the measure on the prices you actually pay, with nothing to keep up to date. The
 **Payback** card on the dashboard's summary shows spent, recovered and what is
-left, and after a year, the day it is projected to pay for itself.
+left. After a year it leads with the month it is projected to pay for itself,
+and the chart carries on to it, dashed. Until then it leads with how much of the
+cost is recovered.
 
-![The payback card: what was spent and recovered, what is still to recover, and a chart of the two over the installation's life, with the battery added later as a step up in spent](https://raw.githubusercontent.com/consultingtedds/ha-home-energy-advisor/main/docs/images/card-payback.png)
+![The payback card: the month it is projected to pay for itself, a bar of how much is recovered, what was spent and recovered, and a chart of the two carried on, dashed, to where they meet, with the battery added later as a step up in spent](https://raw.githubusercontent.com/consultingtedds/ha-home-energy-advisor/main/docs/images/card-payback.png)
 
 ### Settings you can change later
 

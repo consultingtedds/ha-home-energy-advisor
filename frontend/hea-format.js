@@ -66,6 +66,25 @@ export const formatDate = (date, locale) =>
     timeZone: locale.timeZone,
   }).format(date);
 
+/**
+ * The month a plain day falls in - "June 2026", or "Jun 2026" when short.
+ *
+ * In the browser's zone, where the day was given its midnight: moved to another
+ * zone, the first of a month could name the month before.
+ */
+export const formatMonth = (day, { language }, month = "long") =>
+  new Intl.DateTimeFormat(language, { month, year: "numeric" }).format(day);
+
+/** A length of time in years - "6.9 years". */
+export const formatYears = (years, { language }) =>
+  new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: "year",
+    unitDisplay: "long",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(years);
+
 /** A moment as a date and the household's clock - "3 Jun 2026, 14:00". */
 export const formatDateTime = (date, locale) =>
   `${formatDate(date, locale)}, ${formatClockTime(date, locale)}`;
