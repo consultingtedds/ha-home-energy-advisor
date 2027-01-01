@@ -87,6 +87,7 @@ from .energy_dashboard import (
     batteries_in,
     dashboard_meters,
     grid_meters_in,
+    legacy_prefs,
     priced,
 )
 from .engine.energy_source import EnergyUnit, energy_unit
@@ -459,7 +460,7 @@ async def _energy_prefs_defaults(hass: HomeAssistant) -> dict[str, Any]:
     defaults: dict[str, Any] = {}
     try:
         manager = await async_get_manager(hass)
-        data: Any = manager.data or {}
+        data: Any = legacy_prefs(manager.data) or {}
         for source in data.get("energy_sources", []):
             _collect_prefs_source(source, defaults)
     except Exception:  # noqa: BLE001 - prefill is optional; it must never block setup
@@ -486,7 +487,7 @@ async def _energy_dashboard_prefs(hass: HomeAssistant) -> Any:  # noqa: ANN401 -
         manager = await async_get_manager(hass)
     except Exception:  # noqa: BLE001 - prefill is optional; it must never block setup
         return None
-    return manager.data
+    return legacy_prefs(manager.data)
 
 
 async def _dashboard_meters(hass: HomeAssistant) -> dict[str, frozenset[str]]:

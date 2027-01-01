@@ -56,7 +56,7 @@ from .const import (
     SUBENTRY_TYPE_DEVICE,
 )
 from .energy_dashboard import async_check as async_check_energy_dashboard
-from .energy_dashboard import export_price_of
+from .energy_dashboard import export_price_of, legacy_prefs
 from .engine.accountant import Accountant, SourceRole, Totals
 from .engine.battery_shares import BatteryMeters
 from .engine.energy_source import EnergyUnit, energy_unit
@@ -327,8 +327,9 @@ class HeaCoordinator(DataUpdateCoordinator[Totals]):
             manager = await async_get_manager(self.hass)
         except Exception:  # noqa: BLE001 - both are optional; never block setup
             return
-        self._apply_nesting(manager.data)
-        self._apply_export_price(manager.data)
+        prefs = legacy_prefs(manager.data)
+        self._apply_nesting(prefs)
+        self._apply_export_price(prefs)
         self._entry.async_on_unload(
             async_at_started(self.hass, self._async_check_once_started)
         )
@@ -340,7 +341,9 @@ class HeaCoordinator(DataUpdateCoordinator[Totals]):
             manager = await async_get_manager(self.hass)
         except Exception:  # noqa: BLE001 - as above; never block anything
             return
-        await async_check_energy_dashboard(self.hass, self._entry, manager.data)
+        await async_check_energy_dashboard(
+            self.hass, self._entry, legacy_prefs(manager.data)
+        )
 
     async def _async_energy_prefs_changed(self) -> None:
         """Re-read both after the household edited the Energy Dashboard."""
@@ -352,9 +355,10 @@ class HeaCoordinator(DataUpdateCoordinator[Totals]):
             manager = await async_get_manager(self.hass)
         except Exception:  # noqa: BLE001 - as above; a failed re-read changes nothing
             return
-        self._apply_nesting(manager.data)
-        self._apply_export_price(manager.data)
-        await async_check_energy_dashboard(self.hass, self._entry, manager.data)
+        prefs = legacy_prefs(manager.data)
+        self._apply_nesting(prefs)
+        self._apply_export_price(prefs)
+        await async_check_energy_dashboard(self.hass, self._entry, prefs)
 
     def _apply_nesting(self, prefs: Any) -> None:  # noqa: ANN401 - untyped HA prefs
         """Hand the engine the nesting, and name any it could not take (HEA-271).
