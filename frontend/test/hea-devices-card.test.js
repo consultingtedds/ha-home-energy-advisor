@@ -126,6 +126,24 @@ describe("registration", () => {
   });
 });
 
+describe("the line under each row", () => {
+  const lineUnder = (cell) => getComputedStyle(cell).borderBottomStyle;
+
+  it("runs under the name as well as the figures, and not under the last row", async () => {
+    // Given - the name is a heading cell, which the line used to leave out
+    const card = mount(aHass({ devices: THREE_DEVICES, response: THREE_RESPONSE }));
+
+    // When
+    await ready(card);
+
+    // Then
+    const lines = [...card.shadowRoot.querySelectorAll("tbody tr")].map((row) => [
+      ...new Set([...row.children].map(lineUnder)),
+    ]);
+    expect(lines).toEqual([["solid"], ["solid"], ["none"]]);
+  });
+});
+
 describe("what each concept wears", () => {
   /** The mark in one column's heading, from the shared vocabulary (HEA-104). */
   const markIn = (card, concept) =>

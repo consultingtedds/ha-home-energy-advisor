@@ -82,6 +82,10 @@ class HeaBillsCard extends HeaCard {
   static titleKey = "title_bills";
 
   static cardStyle = `${TABLE_STYLE}
+    /* As wide as the figures, not the card, as the plans table is: with one
+       bill, they sat a screen away from their labels (HEA-352). Never so narrow
+       that the two figures a tap opens, to the left of theirs, are cut off. */
+    .scroll { width: fit-content; min-width: min(24em, 100%); max-width: 100%; }
     /* Beyond the tolerance: the warning colour, never the loss colour, because
        a figure HEA charged high is no more bad news than one it charged low. */
     td.out { color: var(--warning-color, #ffa600); }

@@ -1390,7 +1390,9 @@ plan comparison, the bill check and payback. HEA-347 seeds the demo with a year
 of the house's figures, with seasons, so the payback picture projects a date
 and the bill check reads a whole month. All three are documentation only, and
 reach HACS users with the next release. HEA-348 raised the `node-forge` override
-to 1.5.0 for Dependabot alerts 46 to 48 (development scope only).
+to 1.5.0 for Dependabot alerts 46 to 48 (development scope only). HEA-352 runs
+each table's row lines under the names as well as the figures, and keeps the
+bills table only as wide as its figures need.
 
 Sequencing: 1 → 2 → 3 → 4 → 5 → 6 → 8. Epic 3 had no HA dependencies and could
 start as soon as Epic 1 landed. Epic 7 is cancelled, and Epic 9 closed with

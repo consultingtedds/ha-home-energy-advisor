@@ -153,6 +153,21 @@ describe("the bills, side by side", () => {
     ]);
   });
 
+  it("is as wide as its figures, and scrolls once they pass the card", async () => {
+    // Given / When - one bill, whose figures a full-width table put a screen
+    // away from their labels
+    const card = mount(aHome({ ...BILLS, bills: [NOVEMBER] }));
+    await ready(card);
+
+    // Then
+    // with room for the two figures a tap opens beside a percentage
+    const scroll = getComputedStyle(card.shadowRoot.querySelector(".scroll"));
+    expect(scroll.width).toBe("fit-content");
+    expect(scroll.minWidth).toBe("min(384px, 100%)");
+    expect(scroll.maxWidth).toBe("100%");
+    expect(scroll.overflowX).toBe("auto");
+  });
+
   it("gives each figure a row, in the order a bill's check reads", async () => {
     // Given / When - October bills a period November does not
     const card = mount(aHome());

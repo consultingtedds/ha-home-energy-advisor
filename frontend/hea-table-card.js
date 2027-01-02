@@ -142,8 +142,9 @@ export const TABLE_STYLE = `${CONCEPT_STYLE}
     border-bottom: 1px solid var(--divider-color, #e0e0e0);
   }
   thead .unit { text-transform: none; letter-spacing: 0; }
-  tbody td { border-bottom: 1px solid var(--divider-color, #e0e0e0); }
-  tbody tr:last-child td { border-bottom: none; }
+  /* Under the name too, which is a heading cell rather than a td (HEA-352). */
+  tbody th, tbody td { border-bottom: 1px solid var(--divider-color, #e0e0e0); }
+  tbody tr:last-child > * { border-bottom: none; }
   tfoot th, tfoot td {
     font-weight: 500;
     border-top: 2px solid var(--divider-color, #e0e0e0);
